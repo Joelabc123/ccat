@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { BrainCircuit, ChartNoAxesCombined, ClipboardList, PanelsTopLeft } from "lucide-react";
+import { PwaInstall } from "./pwa-install";
 
 const navigation = [
   { href: "/", name: "Üben", Icon: PanelsTopLeft },
@@ -22,6 +23,7 @@ export function Shell({ active, children }: { active: string; children: React.Re
             </Link>
           ))}
         </nav>
+        <PwaInstall />
       </aside>
       <main className="workspace">{children}</main>
     </div>

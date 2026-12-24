@@ -37,6 +37,7 @@ svg { flex-shrink: 0; }
 .sidebar nav { display: grid; gap: 5px; margin-top: 40px; }
 .nav-link { display: flex; align-items: center; gap: 10px; border: 0; border-radius: 9px; padding: 11px 12px; background: transparent; color: #d3e2d9; font-size: .88rem; font-weight: 600; text-align: left; }
 .nav-link:hover, .nav-link.active { background: #29463a; color: #fff; }
+.install-app { min-height: 44px; margin-top: 16px; }
 .workspace { width: min(100%, 1140px); padding: clamp(28px, 5vw, 70px) clamp(18px, 5vw, 74px); margin-inline: auto; }
 .page-heading { display: grid; gap: 10px; margin-bottom: 30px; }
 .page-heading p, .exam-preview p, .report-panel > p, .trend-group > p, .mock-panel > p { color: var(--muted); }
@@ -194,16 +195,19 @@ select { padding-right: 21px; }
 }
 @media (max-width: 720px) {
   .app-shell { display: block; }
-  .sidebar { padding: 12px 16px; gap: 10px; flex-direction: row; flex-wrap: wrap; align-items: center; }
+  .sidebar { padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 12px max(16px, env(safe-area-inset-left)); gap: 10px; flex-direction: row; flex-wrap: wrap; align-items: center; }
   .sidebar nav { display: flex; order: 2; margin-top: 0; width: 100%; gap: 4px; }
-  .sidebar nav a { flex: 1; justify-content: center; padding: 8px 6px; font-size: .79rem; }
-  .workspace { padding-top: 23px; }
+  .sidebar nav a { flex: 1; justify-content: center; padding: 8px 6px; min-height: 44px; font-size: .79rem; white-space: nowrap; gap: 6px; }
+  .install-app { margin: 0 0 0 auto; padding: 8px; }
+  .workspace { padding: 23px max(18px, env(safe-area-inset-right)) max(28px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left)); }
   .page-heading { margin-bottom: 19px; }
   .practice-grid { grid-template-columns: 1fr; }
   .area-card { padding: 12px; gap: 6px; }
   .area-card > span:last-child { font-size: .78rem; }
   .panel { padding: 16px; }
   .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  input:not([type="radio"]), select { font-size: 1rem; }
+  .button { min-height: 44px; }
 }
 @media (max-width: 440px) {
   .area-grid { grid-template-columns: 1fr; gap: 6px; }
@@ -211,4 +215,7 @@ select { padding-right: 21px; }
   .area-card .area-icon { grid-row: span 2; }
   .runner-actions .button { padding-inline: 9px; font-size: .79rem; }
   .sidebar nav a svg { width: 15px; }
+  .runner-head h1 { overflow-wrap: anywhere; }
+  .figure-set { gap: 3px; }
+  .figure-set .figure { padding: 2px; gap: 1px; }
 }

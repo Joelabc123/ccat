@@ -24,6 +24,8 @@ Der Trainer öffnet ohne Anmeldung. Ein Browser-Cookie ordnet dem Browser seine 
 
 ## Variablen, Secrets und Labels
 
+Das Repository ist öffentlich. Lege lokale Coolify-Exporte und Sicherungen unter `.local/` ab. Halte den Secret-Wert in Coolify oder GitHub Actions und verwende im Repository nur dessen Variablenreferenz.
+
 Nach einer Compose-Änderung lade die Datei in Coolify neu. Unter **Environment Variables** erscheint `CCAT_DB_PATH` mit dem Compose-Standard `/data/ccat.sqlite`. Lass den Standard beim ersten Deployment stehen. Ein anderer Dateiname öffnet eine andere Datenbank. Für persistente Speicherung muss die Datei im Volume unter `/data` liegen. Beim GHCR-Weg legt `APP_IMAGE` fest, welches Image Coolify zieht. [Coolify Environment Variables](https://coolify.io/docs/applications/configuration/environment-variables)
 
 Coolify erzeugt im normalen Git-basierten Compose-Modus die Management- und Proxy-Labels aus der Ressource und der zugewiesenen Domain. Docker-Labels sind Metadaten und lassen sich über `docker inspect` auslesen. Für künftige vertrauliche Laufzeitwerte deklariere unter `environment` nur die Variablenreferenz, etwa `${NAME:?}` für einen Pflichtwert. Hinterlege den Wert in Coolify unter **Environment Variables**. Der CCAT-Container benötigt aktuell keine Secrets. [Coolify Docker Compose](https://coolify.io/docs/applications/builds/docker-compose#application-labels), [Docker Labels](https://docs.docker.com/engine/manage-resources/labels/)

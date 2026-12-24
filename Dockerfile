@@ -8,6 +8,7 @@ RUN npm ci
 COPY next.config.ts tsconfig.json ./
 COPY app ./app
 COPY lib ./lib
+COPY public ./public
 RUN npm run build
 
 FROM base AS runtime
@@ -15,6 +16,7 @@ ENV NODE_ENV=production PORT=3000 HOSTNAME=0.0.0.0 CCAT_DB_PATH=/data/ccat.sqlit
 RUN install -d -o node -g node -m 0700 /data /backups
 COPY --from=build --chown=node:node /app/.next/standalone ./
 COPY --from=build --chown=node:node /app/.next/static ./.next/static
+COPY --from=build --chown=node:node /app/public ./public
 COPY --chown=node:node scripts/backup-database.mjs ./scripts/backup-database.mjs
 USER node
 EXPOSE 3000
