@@ -1,0 +1,12 @@
+**
+!package.json
+!package-lock.json
+!tsconfig.json
+!next.config.ts
+!app/
+!app/**
+!lib/
+!lib/**
+lib/**/*.test.ts
+!scripts/
+!scripts/backup-database.mjs

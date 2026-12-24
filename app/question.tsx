@@ -1,0 +1,67 @@
+import type { Choice, Figure, GridFigure as Grid, PublicQuestion, Question } from "@/lib/catalog";
+
+function GridFigure({ figure }: { figure: Grid }) {
+  const marked = new Set(figure.cells);
+  const label = `Marked cells: ${figure.cells.map((cell) => `row ${Math.floor(cell / 3) + 1}, column ${cell % 3 + 1}`).join("; ")}`;
+  return <span className="figure" role="img" aria-label={label}>{Array.from({ length: 9 }, (_, i) => <span aria-hidden key={i} className={marked.has(i) ? "marked" : ""} />)}</span>;
+}
+
+function AnswerFigure({ figure }: { figure: Figure }) {
+  if ("cells" in figure) return <GridFigure figure={figure} />;
+  return (
+    <span className="figure nested-figure" role="img" aria-label={`Outer shape: ${figure.outer}. Inner shape: ${figure.inner}.`}>
+      <span className={`silhouette outline ${figure.outer}`} aria-hidden />
+      <span className={`silhouette center ${figure.inner}`} aria-hidden />
+    </span>
+  );
+}
+
+export function ChoiceContent({ choice }: { choice: Pick<Choice, "figure" | "text"> }) {
+  return choice.figure ? <AnswerFigure figure={choice.figure} /> : <span>{choice.text}</span>;
+}
+
+export function QuestionBody({ question }: { question: Pick<Question | PublicQuestion, "prompt" | "stimulus"> }) {
+  const stimulus = question.stimulus;
+  return (
+    <div lang="en" className="question-content">
+      <h2>{question.prompt}</h2>
+      {stimulus?.kind === "figures" && (
+        <div className="figure-set" style={{ "--columns": stimulus.columns } as React.CSSProperties}>
+          {stimulus.figures.map((item, index) => item
+            ? <GridFigure key={index} figure={item} />
+            : <span key={index} className="figure figure-missing" aria-label="Missing grid">?</span>)}
+        </div>
+      )}
+      {stimulus?.kind === "table" && (
+        <table className="stimulus-table">
+          <thead><tr>{stimulus.headers.map((header) => <th key={header} scope="col">{header}</th>)}</tr></thead>
+          <tbody>{stimulus.rows.map(([label, amount]) => <tr key={label}><th scope="row">{label}</th><td>{amount}</td></tr>)}</tbody>
+        </table>
+      )}
+      {stimulus?.kind === "bars" && (
+        <div className="question-bars" aria-label={stimulus.headers[1]}>
+          {stimulus.rows.map(([label, amount]) => (
+            <div className="data-bar-row" key={label}>
+              <span>{label}</span>
+              <span className="data-bar-track" aria-hidden><span style={{ width: `${100 * amount / Math.max(...stimulus.rows.map((row) => row[1]))}%` }} /></span>
+              <b>{amount}</b>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function AnswerExplanation({ question, selectedId }: { question: Question; selectedId: string | null }) {
+  const correct = question.options.find((item) => item.id === question.correctId);
+  const selected = question.options.find((item) => item.id === selectedId);
+  return (
+    <div className="explanation">
+      {selected && selected.id !== correct?.id && <div><strong>Deine Antwort</strong><span lang="en"><ChoiceContent choice={selected} /></span></div>}
+      {correct && <div><strong>Richtige Antwort</strong><span lang="en"><ChoiceContent choice={correct} /></span></div>}
+      {selected?.misconception && selected.id !== correct?.id && <p>{selected.misconception}</p>}
+      <p>{question.explanation}</p>
+    </div>
+  );
+}
