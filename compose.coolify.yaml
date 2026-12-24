@@ -6,6 +6,8 @@ services:
     restart: unless-stopped
     expose:
       - "3000"
+    environment:
+      CCAT_DB_PATH: "${CCAT_DB_PATH:-/data/ccat.sqlite}"
     volumes:
       - ccat-data:/data
       - ccat-backups:/backups
