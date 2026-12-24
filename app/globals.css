@@ -219,3 +219,14 @@ select { padding-right: 21px; }
   .figure-set { gap: 3px; }
   .figure-set .figure { padding: 2px; gap: 1px; }
 }
+
+.vocabulary-panel { display: grid; justify-items: start; gap: 20px; max-width: 730px; }
+.vocabulary-card { display: grid; gap: 10px; width: 100%; }
+.vocabulary-meta { color: var(--muted); font-size: .85rem; }
+.vocabulary-meaning { border-radius: 9px; background: var(--soft); padding: 12px 14px; }
+.vocabulary-meaning strong { display: block; margin-bottom: 4px; font-size: .85rem; }
+
+@media (max-width: 420px) {
+  .sidebar nav a { gap: 4px; padding-inline: 3px; }
+  .sidebar nav a svg { display: none; }
+}

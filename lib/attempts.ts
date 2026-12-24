@@ -33,7 +33,7 @@ type AnswerRow = {
   hinted: number;
 };
 
-export type Start = { mode: "mock" } | { mode: "drill"; target: string; count: number; durationMs: number; difficulty: Difficulty; excludeAttempt?: string; excludePosition?: number };
+export type Start = { mode: "mock"; difficulty?: Difficulty } | { mode: "drill"; target: string; count: number; durationMs: number; difficulty: Difficulty; excludeAttempt?: string; excludePosition?: number };
 export type Move = { id: string; position: number; intent: "answer" | "skip" | "hint" | "next" | "finish"; selectedId?: string };
 
 export class InputError extends Error {}
@@ -150,7 +150,11 @@ export function openAttempts(path: string) {
   }
 
   function recentKeys(browser: string, kinds: Family[]) {
-    const statement = db.prepare("SELECT fingerprint FROM answers JOIN attempts ON attempts.id = answers.attempt_id WHERE browser_id = ? AND family = ? AND shown_at IS NOT NULL ORDER BY shown_at DESC LIMIT 40");
+    const statement = db.prepare(`
+      SELECT fingerprint FROM answers JOIN attempts ON attempts.id = answers.attempt_id
+      WHERE browser_id = ? AND family = ? AND shown_at IS NOT NULL
+      GROUP BY fingerprint ORDER BY MAX(shown_at) DESC, fingerprint LIMIT 256
+    `);
     return new Set(kinds.flatMap((kind) => statement.all(browser, kind).map((row) => row.fingerprint as string)));
   }
 
@@ -163,7 +167,7 @@ export function openAttempts(path: string) {
       let target = "mixed";
       const excluded = new Set<string>();
       if (input.mode === "mock") {
-        slots = mockSlots(rng);
+        slots = mockSlots(rng, input.difficulty);
       } else {
         const { count, difficulty, excludeAttempt, excludePosition } = input;
         target = input.target;

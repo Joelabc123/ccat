@@ -1,10 +1,11 @@
 import Link from "next/link";
-import { BrainCircuit, ChartNoAxesCombined, ClipboardList, PanelsTopLeft } from "lucide-react";
+import { BookOpen, BrainCircuit, ChartNoAxesCombined, ClipboardList, PanelsTopLeft } from "lucide-react";
 import { PwaInstall } from "./pwa-install";
 
 const navigation = [
   { href: "/", name: "Üben", Icon: PanelsTopLeft },
   { href: "/mock", name: "Mock-Exam", Icon: ClipboardList },
+  { href: "/wortschatz", name: "Wortschatz", Icon: BookOpen },
   { href: "/verlauf", name: "Verlauf", Icon: ChartNoAxesCombined },
 ];
 

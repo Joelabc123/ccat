@@ -124,3 +124,14 @@ test("Repeat uses a different item and does not duplicate within a drill", () =>
   assert.equal(new Set(keys).size, 5);
   assert.ok(!keys.includes(prior.fingerprint));
 });
+
+test("Repeated standard sentence drills draw at least 60 different prompts", () => {
+  const slots = Array.from({ length: 10 }, () => ({ family: "completion", difficulty: 2 }) as const);
+  let recent = new Set<string>();
+  for (let seed = 0; seed < 6; seed++) {
+    const result = buildQuestions(slots, randomSource(seed), recent);
+    assert.equal(result.repeated, 0);
+    recent = new Set([...result.questions.map((question) => question.fingerprint), ...recent]);
+  }
+  assert.equal(recent.size, 60);
+});

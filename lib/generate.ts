@@ -60,7 +60,7 @@ function vocab(random: Random, opposite: boolean, difficulty: Difficulty): Draft
     };
   }
   const pairs: readonly (readonly [string, string])[] = opposite ? antonyms : synonyms;
-  const pair = random.pick(difficulty === 1 ? pairs.slice(0, pairs.length / 2) : pairs);
+  const pair = random.pick(pairs);
   const [word, answer] = opposite && random.integer(0, 1) ? [pair[1], pair[0]] : pair;
   const candidates = new Set(pairs.flat().filter((entry) => entry !== word && entry !== answer && verbWords.has(entry) === verbWords.has(word) && (entry !== "gift" && entry !== "present" || word === "gift")));
   return {
@@ -77,7 +77,7 @@ const generate: Record<Family, Generator> = {
   antonym: (r, d) => vocab(r, true, d),
   synonym: (r, d) => vocab(r, false, d),
   analogy: (r, d) => {
-    const group = d === 1 ? r.pick([analogies[0], analogies[2]]) : r.pick(analogies);
+    const group = d === 1 ? r.pick([analogies[0], analogies[2], analogies[4], analogies[7]]) : r.pick(analogies);
     const [first, second, ...rest] = r.shuffle<readonly [string, string]>(group.pairs);
     return {
       prompt: `${first[0]} is to ${first[1]} as ${second[0]} is to what?`,
@@ -88,7 +88,8 @@ const generate: Record<Family, Generator> = {
     };
   },
   completion: (r, d) => {
-    const pool = d === 2 ? completions : d === 1 ? completions.slice(0, 10) : completions.slice(10);
+    const midpoint = completions.length / 2;
+    const pool = d === 2 ? completions : d === 1 ? completions.slice(0, midpoint) : completions.slice(midpoint);
     const [prompt, correct, ...wrong] = r.pick(pool);
     return {
       prompt, correct: text(correct), wrong: wrong.map((word) => text(word)),
@@ -204,7 +205,7 @@ const generate: Record<Family, Generator> = {
   wordProblem: (r, d) => {
     const a = r.integer(3, 11 + d);
     const b = r.integer(2, 6 + d);
-    const variant = r.integer(0, 3);
+    const variant = r.integer(0, 5);
     if (variant === 0) {
       const average = a + b + 8;
       const one = average - a;
@@ -231,6 +232,28 @@ const generate: Record<Family, Generator> = {
         prompt: `One machine packs ${a} boxes per hour and a second packs ${b} per hour. How many boxes do they pack together in ${hours} hours?`,
         correct: text(rate * hours), wrong: numberChoices(r, rate * hours, [[a * hours, "Die Leistung der zweiten Maschine fehlt."], [rate, "Das ist die gemeinsame Leistung für eine Stunde."]]),
         hint: "Addiere die beiden Leistungen pro Stunde.", explanation: `(${a} + ${b}) × ${hours} = ${rate * hours} Kartons.`,
+      };
+    }
+    if (variant === 4) {
+      const start = a * 5;
+      const fee = b * 3;
+      const days = r.integer(2, 8);
+      const total = start + fee * days;
+      return {
+        prompt: `A bike rental costs $${start} upfront plus $${fee} per day. If the total bill was $${total}, for how many days was the bike rented?`,
+        correct: text(days), wrong: numberChoices(r, days, [[fee, "Das ist der Tagespreis."], [total - start, "Teile den Betrag nach Abzug der Grundgebühr noch durch den Tagespreis."]]),
+        hint: "Zieh zuerst die einmalige Grundgebühr ab.",
+        explanation: `(${total} − ${start}) ÷ ${fee} = ${days} Tage.`,
+      };
+    }
+    if (variant === 5) {
+      const difference = b * 2;
+      const total = a * 2 + difference;
+      return {
+        prompt: `Two shelves hold ${total} books in total. The upper shelf holds ${difference} more books than the lower shelf. How many books are on the lower shelf?`,
+        correct: text(a), wrong: numberChoices(r, a, [[total / 2, "Die Regale enthalten unterschiedlich viele Bücher."], [a + difference, "Das ist die Anzahl auf dem oberen Regal."]]),
+        hint: "Zieh die zusätzlichen Bücher des oberen Regals von der Summe ab und teile den Rest gleichmäßig.",
+        explanation: `(${total} − ${difference}) ÷ 2 = ${a} Bücher auf dem unteren Regal.`,
       };
     }
     const sold = r.integer(1, a - 1);
@@ -300,7 +323,7 @@ const generate: Record<Family, Generator> = {
   figureSeries: (r, d) => {
     if (d === 3 || (d === 2 && r.integer(0, 1) === 0)) return positionSeries(r);
     const ring = [0, 1, 2, 5, 8, 7, 6, 3];
-    const step = d === 1 ? 1 : r.pick([-1, 1, 2, -2]);
+    const step = r.pick([-3, -2, -1, 1, 2, 3]);
     const start = r.integer(0, 7);
     const seen = Array.from({ length: 6 }, (_, index) => ring[(start + index * step + 16) % 8]);
     return {
@@ -369,7 +392,7 @@ function positionChoices(r: Random, corner: number, edge: number) {
 function positionSeries(r: Random): Draft {
   const [startCorner, startEdge] = [r.integer(0, 3), r.integer(0, 3)];
   const cornerStep = r.pick([1, 3]);
-  const edgeStep = 4 - cornerStep;
+  const edgeStep = r.pick([2, 4 - cornerStep]);
   const frames = Array.from({ length: 6 }, (_, index) => {
     const corner = corners[(startCorner + index * cornerStep) % 4];
     const edge = edges[(startEdge + index * edgeStep) % 4];
@@ -381,7 +404,7 @@ function positionSeries(r: Random): Draft {
     stimulus: { kind: "figures", columns: 6, figures: [...frames.slice(0, 5).map((frame) => figure([frame.corner, frame.edge]).figure), null] },
     ...positionChoices(r, corner, edge),
     hint: "Verfolge die Markierung in der Ecke und die Markierung an der Kante getrennt.",
-    explanation: `Die Eckmarkierung wandert pro Bild eine Position ${cornerStep === 1 ? "im" : "gegen den"} Uhrzeigersinn. Die Kantenmarkierung wandert jeweils eine Position in die Gegenrichtung.`,
+    explanation: `Die Eckmarkierung wandert pro Bild eine Position ${cornerStep === 1 ? "im" : "gegen den"} Uhrzeigersinn. Die Kantenmarkierung ${edgeStep === 2 ? "springt jeweils auf die gegenüberliegende Kante" : `wandert pro Bild eine Position ${edgeStep === 1 ? "im" : "gegen den"} Uhrzeigersinn`}.`,
   };
 }
 
@@ -426,7 +449,7 @@ function rotations(points: number[]) {
   return [points, quarterTurn(points), quarterTurn(quarterTurn(points)), quarterTurn(quarterTurn(quarterTurn(points)))];
 }
 
-const shapePools = [3, 4, 5].map((size) => {
+const shapePools = [3, 4, 5, 6].map((size) => {
   const all = patterns(size);
   const asymmetric = all.filter((points) => {
     const orbit = new Set(rotations(points).map(shapeKey));
@@ -436,7 +459,7 @@ const shapePools = [3, 4, 5].map((size) => {
 });
 
 function transformation(r: Random, d: Difficulty, reflect: boolean): Draft {
-  const pool = shapePools[d - 1];
+  const pool = shapePools[d - 1 + r.integer(0, 1)];
   const points = r.pick(pool.asymmetric);
   const orbit = rotations(points);
   const excluded = new Set(orbit.map(shapeKey));
@@ -522,24 +545,25 @@ export function generateQuestion(family: Family, difficulty: Difficulty, rng: Ra
   return { family, difficulty, fingerprint, prompt, stimulus, options, correctId, hint, explanation, version: revisedFamilies.has(family) ? 2 : 1 };
 }
 
-export const mockVersion = "3";
+export const mockVersion = "4";
 const blueprint: Record<Area, number> = { verbal: 17, math: 17, spatial: 16 };
 
 type Slot = { family: Family; difficulty: Difficulty };
 
-export function mockSlots(rng: Random): Slot[] {
+export function mockSlots(rng: Random, difficulty?: Difficulty): Slot[] {
   const slots = (Object.entries(blueprint) as [Area, number][]).flatMap(([area, count]) => {
     const available = familyKeys().filter((kind) => families[kind].area === area);
     const selected = [...rng.shuffle(available), ...rng.shuffle(available)].slice(0, count);
     while (selected.length < count) selected.push(rng.pick(available));
     const levels = rng.shuffle(Array.from({ length: count }, (_, i) => (i % 3 + 1) as Difficulty));
-    return selected.map((family, index) => ({ family, difficulty: levels[index] }));
+    return selected.map((family, index) => ({ family, difficulty: difficulty ?? levels[index] }));
   });
   return rng.shuffle(slots);
 }
 
 export function buildQuestions(slots: Slot[], rng: Random, recent: Set<string>, excluded = new Set<string>()) {
   const used = new Set(excluded);
+  const recency = new Map([...recent].map((key, index) => [key, index]));
   let repeated = 0;
   const questions = slots.map(({ family, difficulty }) => {
     let repeat: Question | undefined;
@@ -550,8 +574,8 @@ export function buildQuestions(slots: Slot[], rng: Random, recent: Set<string>, 
         used.add(item.fingerprint);
         return item;
       }
-      repeat ??= item;
-      if (i >= 44) break;
+      if (!repeat || recency.get(item.fingerprint)! > recency.get(repeat.fingerprint)!) repeat = item;
+      if (i >= 119) break;
     }
     if (!repeat) throw new Error("Für diesen Typ sind nicht genug unterschiedliche Aufgaben verfügbar. Wähle einen kürzeren Drill.");
     used.add(repeat.fingerprint);

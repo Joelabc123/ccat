@@ -27,10 +27,12 @@ export async function POST(request: Request) {
 
   try {
     if (body.intent === "start") {
-      if (body.mode === "mock") return NextResponse.json(attempts().start(await rememberBrowser(), { mode: "mock" }));
       const { target, count, durationMs, difficulty, excludeAttempt, excludePosition } = body;
-      if (body.mode === "drill" && typeof target === "string" && typeof count === "number" && typeof durationMs === "number" &&
-          (difficulty === 1 || difficulty === 2 || difficulty === 3)) {
+      const validDifficulty = difficulty === 1 || difficulty === 2 || difficulty === 3;
+      if (body.mode === "mock" && (difficulty === undefined || validDifficulty)) {
+        return NextResponse.json(attempts().start(await rememberBrowser(), { mode: "mock", difficulty }));
+      }
+      if (body.mode === "drill" && typeof target === "string" && typeof count === "number" && typeof durationMs === "number" && validDifficulty) {
         return NextResponse.json(attempts().start(await rememberBrowser(), {
           mode: "drill", target, count, durationMs, difficulty,
           excludeAttempt: typeof excludeAttempt === "string" ? excludeAttempt : undefined,

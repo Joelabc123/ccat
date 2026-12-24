@@ -81,13 +81,17 @@ export function MockStart() {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
 
-  async function start() {
+  async function start(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
     if (busy.current) return;
     busy.current = true;
     setPending(true);
     setError("");
     try {
-      const result = await requestAttempt({ intent: "start", mode: "mock" });
+      const level = new FormData(event.currentTarget).get("difficulty");
+      const result = await requestAttempt({
+        intent: "start", mode: "mock", difficulty: level ? Number(level) : undefined,
+      });
       router.push(`/versuch/${result.id}`);
     } catch (cause) {
       setError((cause as Error).message);
@@ -96,5 +100,21 @@ export function MockStart() {
     }
   }
 
-  return <div>{error && <p role="alert" className="error">{error}</p>}<button type="button" className="button primary" onClick={start} disabled={pending}>{pending ? "Wird vorbereitet…" : "Mock-Exam starten"} <ArrowRight size={17} /></button></div>;
+  return (
+    <form onSubmit={start} className="drill-form">
+      <div className="field">
+        <label htmlFor="mock-difficulty">Schwierigkeit</label>
+        <select id="mock-difficulty" name="difficulty" defaultValue="" disabled={pending}>
+          <option value="">Gemischt</option>
+          <option value="1">Leicht</option>
+          <option value="2">Mittel</option>
+          <option value="3">Schwer</option>
+        </select>
+      </div>
+      {error && <p role="alert" className="error">{error}</p>}
+      <button className="button primary" disabled={pending}>
+        {pending ? "Wird vorbereitet…" : "Mock-Exam starten"} <ArrowRight size={17} />
+      </button>
+    </form>
+  );
 }
