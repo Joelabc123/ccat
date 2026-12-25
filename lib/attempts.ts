@@ -2,7 +2,7 @@ import { mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { randomUUID } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
-import { families, familyKeys, isArea, isFamily } from "./catalog.ts";
+import { families, familyKeys, isArea, isDifficulty, isFamily } from "./catalog.ts";
 import type { AnswerReview, AttemptSummary, AttemptView, Difficulty, Family, Mode, Outcome, PublicQuestion, Question, Summary } from "./catalog.ts";
 import { buildQuestions, mockSlots, mockVersion, randomSource } from "./generate.ts";
 
@@ -167,13 +167,14 @@ export function openAttempts(path: string) {
       let target = "mixed";
       const excluded = new Set<string>();
       if (input.mode === "mock") {
+        if (input.difficulty !== undefined && !isDifficulty(input.difficulty)) throw new InputError("Die Schwierigkeit ist ungültig.");
         slots = mockSlots(rng, input.difficulty);
       } else {
         const { count, difficulty, excludeAttempt, excludePosition } = input;
         target = input.target;
         durationMs = input.durationMs;
         if ((!isArea(target) && !isFamily(target)) || ![5, 10].includes(count) ||
-          !Number.isInteger(durationMs) || durationMs < 30_000 || durationMs > 30 * 60_000 || ![1, 2, 3].includes(difficulty)) {
+          !Number.isInteger(durationMs) || durationMs < 30_000 || durationMs > 30 * 60_000 || !isDifficulty(difficulty)) {
           throw new InputError("Die Einstellungen für die Übung sind ungültig.");
         }
         if (excludeAttempt && Number.isInteger(excludePosition)) {

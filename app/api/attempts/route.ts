@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { isDifficulty } from "@/lib/catalog";
 import { attempts, InputError } from "@/lib/attempts";
 import { currentBrowser, rememberBrowser } from "@/lib/browser";
 
@@ -28,7 +29,7 @@ export async function POST(request: Request) {
   try {
     if (body.intent === "start") {
       const { target, count, durationMs, difficulty, excludeAttempt, excludePosition } = body;
-      const validDifficulty = difficulty === 1 || difficulty === 2 || difficulty === 3;
+      const validDifficulty = isDifficulty(difficulty);
       if (body.mode === "mock" && (difficulty === undefined || validDifficulty)) {
         return NextResponse.json(attempts().start(await rememberBrowser(), { mode: "mock", difficulty }));
       }

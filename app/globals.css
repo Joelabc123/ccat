@@ -110,7 +110,7 @@ select { padding-right: 21px; }
 .visual-choices { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .visual-choices .choice { flex-direction: column; justify-content: center; gap: 4px; padding: 8px 3px; }
 .figure-set { display: grid; gap: 6px; grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); max-width: 100%; }
-.figure { display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); aspect-ratio: 1; width: min(100%, 63px); border: 1px solid #9db1a4; padding: 3px; gap: 2px; background: #fff; border-radius: 5px; }
+.figure { display: grid; grid-template: repeat(var(--size, 3), 1fr) / repeat(var(--size, 3), 1fr); aspect-ratio: 1; width: min(100%, 63px); border: 1px solid #9db1a4; padding: 3px; gap: 2px; background: #fff; border-radius: 5px; }
 .figure-set .figure { width: min(63px, 11vw); }
 .visual-choices .figure { width: min(100%, 54px); }
 .figure span { background: #e6ede7; border-radius: 2px; }
@@ -120,8 +120,12 @@ select { padding-right: 21px; }
 .nested-figure .outline { inset: 9%; }
 .nested-figure .outline::after { content: ""; position: absolute; inset: 0; background: #fff; transform: scale(.85); clip-path: var(--shape); }
 .nested-figure .center { inset: 35%; }
+.nested-figure .middle { inset: 28%; }
+.nested-figure .center.small { inset: 40%; }
 .nested-figure .circle { --shape: circle(49%); }
 .nested-figure .square { --shape: inset(5%); }
+.nested-figure .rectangle { --shape: inset(22% 5%); }
+.nested-figure .parallelogram { --shape: polygon(20% 20%, 100% 20%, 80% 80%, 0 80%); }
 .nested-figure .diamond { --shape: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
 .nested-figure .triangle { --shape: polygon(50% 2%, 98% 95%, 2% 95%); }
 .nested-figure .pentagon { --shape: polygon(50% 2%, 98% 38%, 80% 95%, 20% 95%, 2% 38%); }

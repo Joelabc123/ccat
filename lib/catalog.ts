@@ -14,12 +14,15 @@ export const families = {
   comparison: { area: "verbal", label: "Zeichenvergleich" },
   wordOdd: { area: "verbal", label: "Wortausreißer" },
   arithmetic: { area: "math", label: "Kopfrechnen & Algebra" },
+  numberComparison: { area: "math", label: "Zahlenwerte vergleichen" },
   ratio: { area: "math", label: "Anteile, Prozente & Verhältnisse" },
   wordProblem: { area: "math", label: "Textaufgaben" },
+  combinations: { area: "math", label: "Kombinationen" },
   numberSeries: { area: "math", label: "Zahlenfolgen" },
   letterSeries: { area: "math", label: "Buchstabenfolgen" },
   data: { area: "math", label: "Tabellen & Diagramme" },
   syllogism: { area: "math", label: "Aussagenlogik" },
+  grouping: { area: "math", label: "Zuordnung mit Regeln" },
   ordering: { area: "math", label: "Reihenfolge & Anordnung" },
   rotation: { area: "spatial", label: "Rotation" },
   reflection: { area: "spatial", label: "Spiegelung" },
@@ -29,16 +32,22 @@ export const families = {
 } as const satisfies Record<string, { area: Area; label: string }>;
 
 export type Family = keyof typeof families;
-export type Difficulty = 1 | 2 | 3;
+export const difficultyLevels = [1, 2, 3, 4] as const;
+export type Difficulty = typeof difficultyLevels[number];
+
+export function isDifficulty(value: unknown): value is Difficulty {
+  return difficultyLevels.some((level) => level === value);
+}
 export type Mode = "drill" | "mock";
 export type Outcome = "correct" | "wrong" | "skipped" | "unseen" | "unanswered";
 export const shapes = ["circle", "square", "diamond", "triangle", "pentagon", "hexagon"] as const;
-export type Shape = typeof shapes[number];
-export type GridFigure = { cells: number[] };
-export type Figure = GridFigure | { outer: Shape; inner: Shape };
+export type Shape = typeof shapes[number] | "rectangle" | "parallelogram";
+export type GridFigure = { cells: number[]; size?: 4 };
+export type Figure = GridFigure | { outer: Shape; middle?: Shape; inner: Shape };
 export type Stimulus =
-  | { kind: "figures"; columns: number; figures: (GridFigure | null)[] }
-  | { kind: "table" | "bars"; headers: [string, string]; rows: [string, number][] };
+  | { kind: "figures"; columns: number; figures: (Figure | null)[] }
+  | { kind: "table"; headers: string[]; rows: [string, ...(string | number)[]][] }
+  | { kind: "bars"; headers: [string, string]; rows: [string, number][] };
 
 export type Choice = { id: string; text?: string; figure?: Figure; misconception?: string };
 export type Question = {

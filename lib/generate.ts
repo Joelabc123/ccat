@@ -1,49 +1,15 @@
-import { families, familyKeys, shapes } from "./catalog.ts";
-import type { Area, Choice, Difficulty, Family, Figure, GridFigure, Question, Shape, Stimulus } from "./catalog.ts";
+import { difficultyLevels, families, familyKeys, shapes } from "./catalog.ts";
+import type { Area, Difficulty, Family, Question, Shape } from "./catalog.ts";
 import { analogies, antonyms, completions, synonyms, verbWords, vocabularyItems, wordGroups } from "./verbal.ts";
+import { figure, numberChoices, optionKey, text } from "./question-generation.ts";
+import type { Draft, Option, Random } from "./question-generation.ts";
+import { extraHard } from "./extra-hard.ts";
+import { combinations, grouping, numberComparison, pairedAnalogy, percentOf, shapeSeries, squaredSequence } from "./practice-formats.ts";
 
-export function randomSource(seed: number) {
-  let state = seed | 0;
-  const fraction = () => {
-    state = (state + 0x6d2b79f5) | 0;
-    let value = Math.imul(state ^ (state >>> 15), state | 1);
-    value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
-    return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
-  };
-  const integer = (min: number, max: number) => min + Math.floor(fraction() * (max - min + 1));
-  const pick = <T>(items: readonly T[]): T => items[integer(0, items.length - 1)];
-  const shuffle = <T>(items: readonly T[]): T[] => {
-    const result = [...items];
-    for (let index = result.length - 1; index > 0; index--) {
-      const other = integer(0, index);
-      [result[index], result[other]] = [result[other], result[index]];
-    }
-    return result;
-  };
-  return { integer, pick, shuffle };
-}
+export { randomSource } from "./question-generation.ts";
 
-type Random = ReturnType<typeof randomSource>;
-type Option = Omit<Choice, "id">;
-type Draft = { prompt: string; stimulus?: Stimulus; correct: Option; wrong: Option[]; hint: string; explanation: string; key?: string };
-type Generator = (rng: Random, difficulty: Difficulty) => Draft;
-
-const text = (value: string | number, misconception?: string): Option => ({ text: String(value), misconception });
-const figure = (cells: number[]): { figure: GridFigure } => ({ figure: { cells: [...cells].sort((a, b) => a - b) } });
-const figureKey = (value: Figure) => "cells" in value ? value.cells.join(",") : [value.outer, value.inner].join("/");
-const optionKey = (option: Option) => option.figure ? figureKey(option.figure) : option.text?.normalize("NFKC").trim().toLowerCase();
-
-function numberChoices(random: Random, correct: number, traps: [number, string][], positive = true) {
-  const values = new Map<number, string>();
-  for (const [value, misconception] of traps) {
-    if (value !== correct && (!positive || value >= 0)) values.set(value, misconception);
-  }
-  for (const shift of random.shuffle([-5, -4, -3, -2, -1, 1, 2, 3, 4, 5])) {
-    const value = correct + shift;
-    if ((!positive || value >= 0) && !values.has(value)) values.set(value, "Rechenschritte und Bezugsgröße prüfen.");
-  }
-  return [...values].slice(0, 4).map(([value, misconception]) => text(value, misconception));
-}
+type StandardDifficulty = Exclude<Difficulty, 4>;
+type Generator = (rng: Random, difficulty: StandardDifficulty) => Draft;
 
 function vocab(random: Random, opposite: boolean, difficulty: Difficulty): Draft {
   const instruction = opposite ? "Choose the word most nearly opposite to" : "Choose the word closest in meaning to";
@@ -77,6 +43,7 @@ const generate: Record<Family, Generator> = {
   antonym: (r, d) => vocab(r, true, d),
   synonym: (r, d) => vocab(r, false, d),
   analogy: (r, d) => {
+    if (d === 3 && r.integer(0, 1)) return pairedAnalogy(r);
     const group = d === 1 ? r.pick([analogies[0], analogies[2], analogies[4], analogies[7]]) : r.pick(analogies);
     const [first, second, ...rest] = r.shuffle<readonly [string, string]>(group.pairs);
     return {
@@ -158,7 +125,9 @@ const generate: Record<Family, Generator> = {
       hint: "Punkt vor Strich.", explanation: `Rechne erst ${b} × ${c}, dann addiere ${a}. Das ergibt ${result}.`,
     };
   },
+  numberComparison,
   ratio: (r, d) => {
+    if (d !== 3 && r.integer(0, 4) === 0) return percentOf(r);
     if (d === 3 || (d === 2 && r.integer(0, 3) === 0)) {
       const percent = r.pick([10, 20, 25, 40]);
       const original = r.integer(4, 17) * 20;
@@ -263,7 +232,9 @@ const generate: Record<Family, Generator> = {
       hint: "Berechne erst die Zahl der verbleibenden Kartons.", explanation: `(${a} − ${sold}) × ${b} = ${(a - sold) * b} Flaschen.`,
     };
   },
+  combinations,
   numberSeries: (r, d) => {
+    if (d >= 2 && r.integer(0, 4) === 0) return squaredSequence(r);
     const start = r.integer(2, 21);
     const step = r.integer(2, 9);
     const growth = r.integer(1, 3);
@@ -317,11 +288,13 @@ const generate: Record<Family, Generator> = {
     };
   },
   syllogism: syllogism,
+  grouping,
   ordering: ordering,
   rotation: (r, d) => transformation(r, d, false),
   reflection: (r, d) => transformation(r, d, true),
   figureSeries: (r, d) => {
     if (d === 3 || (d === 2 && r.integer(0, 1) === 0)) return positionSeries(r);
+    if (r.integer(0, 3) === 0) return shapeSeries(r);
     const ring = [0, 1, 2, 5, 8, 7, 6, 3];
     const step = r.pick([-3, -2, -1, 1, 2, 3]);
     const start = r.integer(0, 7);
@@ -471,7 +444,7 @@ function transformation(r: Random, d: Difficulty, reflect: boolean): Draft {
   return {
     prompt: reflect ? "Which grid reflects the original across a vertical line through its center?" : "Which grid shows the original rotated in its plane?",
     stimulus: { kind: "figures", columns: 1, figures: [figure(points).figure] },
-    correct: figure(answer), wrong: options.map(figure),
+    correct: figure(answer), wrong: options.map((entry) => figure(entry)),
     hint: reflect ? "Links und rechts tauschen die Seite. Die Zeile bleibt gleich." : "Verfolge eine markierte Ecke oder Kante rund um das Zentrum.",
     explanation: reflect ? "Jede markierte Zelle wechselt in die gegenüberliegende Spalte derselben Zeile." : "Alle markierten Zellen müssen durch dieselbe Drehung um das Zentrum auf ihre neue Position gelangen.",
     key: [...excluded].filter((key) => key !== shapeKey(answer) || !reflect).sort()[0],
@@ -535,17 +508,17 @@ function ordering(r: Random, d: Difficulty): Draft {
 const revisedFamilies = new Set<Family>(["antonym", "synonym", "ratio", "figureSeries", "matrix", "figureOdd"]);
 
 export function generateQuestion(family: Family, difficulty: Difficulty, rng: Random): Question {
-  const draft = generate[family](rng, difficulty);
+  const draft = difficulty === 4 ? extraHard[family](rng) : generate[family](rng, difficulty);
   const choices = [draft.correct, ...draft.wrong];
   if (choices.length !== 5 || new Set(choices.map(optionKey)).size !== 5) throw new Error(`Invalid choices for ${family}`);
   const options = rng.shuffle(choices).map((option, index) => ({ ...option, id: String(index) }));
   const correctId = options.find((option) => optionKey(option) === optionKey(draft.correct))!.id;
   const { prompt, stimulus, hint, explanation } = draft;
   const fingerprint = family + ":" + (draft.key ?? JSON.stringify({ prompt, stimulus, ...(family === "figureOdd" ? { choices: choices.map(optionKey).sort() } : {}) }));
-  return { family, difficulty, fingerprint, prompt, stimulus, options, correctId, hint, explanation, version: revisedFamilies.has(family) ? 2 : 1 };
+  return { family, difficulty, fingerprint, prompt, stimulus, options, correctId, hint, explanation, version: difficulty === 4 || revisedFamilies.has(family) ? 2 : 1 };
 }
 
-export const mockVersion = "4";
+export const mockVersion = "5";
 const blueprint: Record<Area, number> = { verbal: 17, math: 17, spatial: 16 };
 
 type Slot = { family: Family; difficulty: Difficulty };
@@ -555,7 +528,7 @@ export function mockSlots(rng: Random, difficulty?: Difficulty): Slot[] {
     const available = familyKeys().filter((kind) => families[kind].area === area);
     const selected = [...rng.shuffle(available), ...rng.shuffle(available)].slice(0, count);
     while (selected.length < count) selected.push(rng.pick(available));
-    const levels = rng.shuffle(Array.from({ length: count }, (_, i) => (i % 3 + 1) as Difficulty));
+    const levels = rng.shuffle(Array.from({ length: count }, (_, i) => difficultyLevels[i % difficultyLevels.length]));
     return selected.map((family, index) => ({ family, difficulty: difficulty ?? levels[index] }));
   });
   return rng.shuffle(slots);

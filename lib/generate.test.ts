@@ -1,30 +1,46 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { families, familyKeys } from "./catalog.ts";
-import type { Difficulty, Figure, GridFigure, Question } from "./catalog.ts";
+import { difficultyLevels, families, familyKeys } from "./catalog.ts";
+import type { Figure, GridFigure, Question } from "./catalog.ts";
 import { buildQuestions, generateQuestion, mockSlots, randomSource } from "./generate.ts";
 
 function visualKey(figure: Figure) {
-  if ("outer" in figure) return `${figure.outer}/${figure.inner}`;
-  return figure.cells.map((cell) => [cell % 3 - 1, Math.floor(cell / 3) - 1].join(",")).sort().join(";");
+  if ("outer" in figure) return [figure.outer, figure.middle, figure.inner].filter(Boolean).join("/");
+  return [...figure.cells].sort((a, b) => a - b).join(",");
 }
 
 function transformationSolutions(question: Question) {
   assert.equal(question.stimulus?.kind, "figures");
   if (question.stimulus?.kind !== "figures") return [];
-  const original = question.stimulus.figures[0]!;
-  const points = original.cells.map((cell) => [cell % 3 - 1, Math.floor(cell / 3) - 1]);
-  const key = (transform: (x: number, y: number) => [number, number]) => points.map(([x, y]) => transform(x, y).join(",")).sort().join(";");
-  const possibilities = question.family === "reflection"
-    ? [key((x, y) => [-x, y])]
-    : [key((x, y) => [-y, x]), key((x, y) => [-x, -y]), key((x, y) => [y, -x])];
+  const original = question.stimulus.figures[0];
+  assert.ok(original && "cells" in original);
+  const size = original.size ?? 3;
+  const last = size - 1;
+  const points = original.cells.map((cell) => [cell % size, Math.floor(cell / size)]);
+  const key = (transform: (x: number, y: number) => [number, number]) => visualKey({
+    cells: points.map(([x, y]) => {
+      const [column, row] = transform(x, y);
+      return row * size + column;
+    }),
+  });
+  const turns = [
+    (x: number, y: number): [number, number] => [last - y, x],
+    (x: number, y: number): [number, number] => [last - x, last - y],
+    (x: number, y: number): [number, number] => [y, last - x],
+  ];
+  const angle = question.prompt.match(/(90|180|270)°/);
+  const rotate = angle && turns[Number(angle[1]) / 90 - 1];
+  const possibilities = rotate ? [key((x, y) => {
+    const [column, row] = rotate(x, y);
+    return question.family === "reflection" ? [last - column, row] : [column, row];
+  })] : question.family === "reflection" ? [key((x, y) => [last - x, y])] : turns.map(key);
   return question.options.filter((option) => possibilities.includes(visualKey(option.figure!))).map((option) => option.id);
 }
 
 for (const family of familyKeys()) {
   test(`${family}: deterministic, five different options and an actionable answer`, () => {
     for (let seed = 0; seed < 1000; seed++) {
-      const difficulty = (seed % 3 + 1) as Difficulty;
+      const difficulty = difficultyLevels[seed % difficultyLevels.length];
       const result = generateQuestion(family, difficulty, randomSource(seed));
       assert.deepEqual(result, generateQuestion(family, difficulty, randomSource(seed)));
       assert.equal(result.options.length, 5);
@@ -38,19 +54,30 @@ for (const family of familyKeys()) {
         const different: string[] = [];
         for (const option of result.options) {
           assert.ok(option.figure && "outer" in option.figure);
-          const group = option.figure.outer === option.figure.inner ? matching : different;
+          const group = option.figure.outer === option.figure.inner || option.figure.middle === option.figure.inner ? matching : different;
           group.push(option.id);
         }
         assert.deepEqual([matching.length, different.length].sort(), [1, 4]);
         assert.deepEqual(matching.length === 1 ? matching : different, [result.correctId]);
       }
-      if (family === "comparison") assert.ok(result.prompt.includes(`“${keyed[0].text}”`));
+      if (family === "comparison") {
+        if (difficulty === 4) {
+          assert.equal(result.stimulus?.kind, "table");
+          assert.equal(Number(keyed[0].text), result.stimulus.rows.filter(([, left, right]) => left === right).length);
+        } else {
+          assert.ok(result.prompt.includes(`“${keyed[0].text}”`));
+        }
+      }
       if (family === "arithmetic") {
         const expression = result.prompt.match(/satisfies (\d+)x \+ (\d+) = (\d+)/u);
         const product = result.prompt.match(/is (\d+) \+ (\d+) × (\d+)/u);
         const fraction = result.prompt.match(/is (\d+)\/(\d+) of (\d+), plus (\d+)/u);
         const answer = Number(keyed[0].text);
-        if (expression) assert.equal(Number(expression[1]) * answer + Number(expression[2]), Number(expression[3]));
+        const multistep = result.prompt.match(/satisfies (\d+)\(x − (\d+)\) \+ (\d+) = (\d+)x \+ (\d+)/u);
+        if (multistep) {
+          const [, left, inner, total, right, add] = multistep.map(Number);
+          assert.equal(left * (answer - inner) + total, right * answer + add);
+        } else if (expression) assert.equal(Number(expression[1]) * answer + Number(expression[2]), Number(expression[3]));
         else if (product) assert.equal(answer - Number(product[1]), Number(product[2]) * Number(product[3]));
         else if (fraction) assert.equal((answer - Number(fraction[4])) * Number(fraction[2]), Number(fraction[1]) * Number(fraction[3]));
         else assert.fail("Unrecognized arithmetic prompt");
@@ -72,7 +99,10 @@ test("Two-rule patterns require both positions and agree with the visible frames
     for (let seed = 0; seed < 1000; seed++) {
       const { stimulus, options, correctId } = generateQuestion(family, 3, randomSource(seed));
       assert.equal(stimulus?.kind, "figures");
-      const frames = stimulus.figures.slice(0, -1).map((grid) => positionParts(grid!));
+      const frames = stimulus.figures.slice(0, -1).map((grid) => {
+        assert.ok(grid && "cells" in grid);
+        return positionParts(grid);
+      });
       let expected: number[];
       if (family === "figureSeries") {
         assert.deepEqual(frames[0], frames[4]);
@@ -134,4 +164,28 @@ test("Repeated standard sentence drills draw at least 60 different prompts", () 
     recent = new Set([...result.questions.map((question) => question.fingerprint), ...recent]);
   }
   assert.equal(recent.size, 60);
+});
+
+test("Every family supports a ten-question extra-hard drill and excludes a previously seen question", () => {
+  for (const family of familyKeys()) {
+    for (let seed = 0; seed < 30; seed++) {
+      const rng = randomSource(seed);
+      const prior = generateQuestion(family, 4, rng);
+      const slots = Array.from({ length: 10 }, () => ({ family, difficulty: 4 as const }));
+      const { questions } = buildQuestions(slots, rng, new Set(), new Set([prior.fingerprint]));
+      assert.equal(new Set(questions.map(({ fingerprint }) => fingerprint)).size, 10);
+      assert.ok(questions.every((item) => item.family === family && item.difficulty === 4 && item.fingerprint !== prior.fingerprint));
+    }
+  }
+});
+
+test("Extra-hard matrices keep exactly the marks that appear in only one source grid", () => {
+  for (let seed = 0; seed < 60; seed++) {
+    const item = generateQuestion("matrix", 4, randomSource(seed));
+    assert.equal(item.stimulus?.kind, "figures");
+    const [left, middle] = item.stimulus.figures.slice(6, 8);
+    assert.ok(left && "cells" in left && middle && "cells" in middle);
+    const expected = [...left.cells, ...middle.cells].filter((cell) => left.cells.includes(cell) !== middle.cells.includes(cell));
+    assert.deepEqual(item.options.filter(({ figure }) => figure && visualKey(figure) === visualKey({ cells: expected })).map(({ id }) => id), [item.correctId]);
+  }
 });

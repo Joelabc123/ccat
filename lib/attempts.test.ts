@@ -38,14 +38,14 @@ test("Drill pauses the timer during feedback, stays private and ignores duplicat
 test("Mock keeps the selected difficulty for all 50 questions and mixes levels by default", () => {
   const store = openAttempts(":memory:");
   try {
-    for (const difficulty of [undefined, 1, 2, 3] as const) {
+    for (const difficulty of [undefined, 1, 2, 3, 4] as const) {
       const started = store.start("test-browser", { mode: "mock", difficulty }, { now: 0, seed: 44 });
       assert.equal(started.durationMs, 900_000);
       const review = store.get("test-browser", started.id, 900_000);
       assert.equal(review?.phase, "review");
       assert.equal(review.answers.length, 50);
       const levels = new Set(review.answers.map(({ question }) => question.difficulty));
-      assert.deepEqual(levels, new Set(difficulty === undefined ? [1, 2, 3] : [difficulty]));
+      assert.deepEqual(levels, new Set(difficulty === undefined ? [1, 2, 3, 4] : [difficulty]));
     }
   } finally {
     store.close();

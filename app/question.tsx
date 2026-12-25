@@ -1,17 +1,19 @@
 import type { Choice, Figure, GridFigure as Grid, PublicQuestion, Question } from "@/lib/catalog";
 
 function GridFigure({ figure }: { figure: Grid }) {
+  const size = figure.size ?? 3;
   const marked = new Set(figure.cells);
-  const label = `Marked cells: ${figure.cells.map((cell) => `row ${Math.floor(cell / 3) + 1}, column ${cell % 3 + 1}`).join("; ")}`;
-  return <span className="figure" role="img" aria-label={label}>{Array.from({ length: 9 }, (_, i) => <span aria-hidden key={i} className={marked.has(i) ? "marked" : ""} />)}</span>;
+  const label = `Marked cells: ${figure.cells.map((cell) => `row ${Math.floor(cell / size) + 1}, column ${cell % size + 1}`).join("; ")}`;
+  return <span className="figure" style={{ "--size": size } as React.CSSProperties} role="img" aria-label={label}>{Array.from({ length: size * size }, (_, i) => <span aria-hidden key={i} className={marked.has(i) ? "marked" : ""} />)}</span>;
 }
 
 function AnswerFigure({ figure }: { figure: Figure }) {
   if ("cells" in figure) return <GridFigure figure={figure} />;
   return (
-    <span className="figure nested-figure" role="img" aria-label={`Outer shape: ${figure.outer}. Inner shape: ${figure.inner}.`}>
+    <span className="figure nested-figure" role="img" aria-label={`Outer shape: ${figure.outer}.${figure.middle ? ` Middle shape: ${figure.middle}.` : ""} Inner shape: ${figure.inner}.`}>
       <span className={`silhouette outline ${figure.outer}`} aria-hidden />
-      <span className={`silhouette center ${figure.inner}`} aria-hidden />
+      {figure.middle && <span className={`silhouette outline middle ${figure.middle}`} aria-hidden />}
+      <span className={`silhouette center ${figure.middle ? "small" : ""} ${figure.inner}`} aria-hidden />
     </span>
   );
 }
@@ -28,15 +30,22 @@ export function QuestionBody({ question }: { question: Pick<Question | PublicQue
       {stimulus?.kind === "figures" && (
         <div className="figure-set" style={{ "--columns": stimulus.columns } as React.CSSProperties}>
           {stimulus.figures.map((item, index) => item
-            ? <GridFigure key={index} figure={item} />
+            ? <AnswerFigure key={index} figure={item} />
             : <span key={index} className="figure figure-missing" aria-label="Missing grid">?</span>)}
         </div>
       )}
       {stimulus?.kind === "table" && (
-        <table className="stimulus-table">
-          <thead><tr>{stimulus.headers.map((header) => <th key={header} scope="col">{header}</th>)}</tr></thead>
-          <tbody>{stimulus.rows.map(([label, amount]) => <tr key={label}><th scope="row">{label}</th><td>{amount}</td></tr>)}</tbody>
-        </table>
+        <div className="table-scroll">
+          <table className="stimulus-table">
+            <thead><tr>{stimulus.headers.map((header) => <th key={header} scope="col">{header}</th>)}</tr></thead>
+            <tbody>{stimulus.rows.map(([label, ...values]) => (
+              <tr key={label}>
+                <th scope="row">{label}</th>
+                {values.map((value, i) => <td key={i}>{value}</td>)}
+              </tr>
+            ))}</tbody>
+          </table>
+        </div>
       )}
       {stimulus?.kind === "bars" && (
         <div className="question-bars" aria-label={stimulus.headers[1]}>

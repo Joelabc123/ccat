@@ -64,7 +64,7 @@ export function DrillControls({ area, defaultFamily }: { area: Area; defaultFami
           <div className="field">
             <label htmlFor="drill-difficulty">Schwierigkeit</label>
             <select id="drill-difficulty" name="difficulty" defaultValue="2">
-              <option value="1">Leicht</option><option value="2">Standard</option><option value="3">Anspruchsvoll</option>
+              <option value="1">Leicht</option><option value="2">Standard</option><option value="3">Anspruchsvoll</option><option value="4">Extra hart</option>
             </select>
           </div>
         </div>
@@ -109,6 +109,7 @@ export function MockStart() {
           <option value="1">Leicht</option>
           <option value="2">Mittel</option>
           <option value="3">Schwer</option>
+          <option value="4">Extra hart</option>
         </select>
       </div>
       {error && <p role="alert" className="error">{error}</p>}
