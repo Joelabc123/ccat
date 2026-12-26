@@ -1,4 +1,5 @@
 import type { Choice, Figure, GridFigure as Grid, PublicQuestion, Question } from "@/lib/catalog";
+import { vocabularyTranslation } from "@/lib/word-translations";
 
 function GridFigure({ figure }: { figure: Grid }) {
   const size = figure.size ?? 3;
@@ -65,12 +66,14 @@ export function QuestionBody({ question }: { question: Pick<Question | PublicQue
 export function AnswerExplanation({ question, selectedId }: { question: Question; selectedId: string | null }) {
   const correct = question.options.find((item) => item.id === question.correctId);
   const selected = question.options.find((item) => item.id === selectedId);
+  const translation = selected && selected.id !== question.correctId ? vocabularyTranslation(question) : undefined;
   return (
     <div className="explanation">
       {selected && selected.id !== correct?.id && <div><strong>Deine Antwort</strong><span lang="en"><ChoiceContent choice={selected} /></span></div>}
       {correct && <div><strong>Richtige Antwort</strong><span lang="en"><ChoiceContent choice={correct} /></span></div>}
       {selected?.misconception && selected.id !== correct?.id && <p>{selected.misconception}</p>}
       <p>{question.explanation}</p>
+      {translation && <div><strong>Auf Deutsch</strong><span><span lang="en">{translation.word}</span> – {translation.german}</span></div>}
     </div>
   );
 }
