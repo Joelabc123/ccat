@@ -43,7 +43,13 @@ export type Outcome = "correct" | "wrong" | "skipped" | "unseen" | "unanswered";
 export const shapes = ["circle", "square", "diamond", "triangle", "pentagon", "hexagon"] as const;
 export type Shape = typeof shapes[number] | "rectangle" | "parallelogram";
 export type GridFigure = { cells: number[]; size?: 4 };
-export type Figure = GridFigure | { outer: Shape; middle?: Shape; inner: Shape };
+export type SectorFigure = { kind: "sectors"; dark: number; light: number };
+export type SplitFigure = { kind: "split"; shape: Shape; side: "left" | "right" | "top" | "bottom" };
+export type SymbolFigure = {
+  kind: "symbols";
+  symbols: { shape: "arrow" | "flag" | "triangle" | "key" | "chevron"; turn: number; shade: number }[];
+};
+export type Figure = GridFigure | { outer: Shape; middle?: Shape; inner: Shape } | SectorFigure | SplitFigure | SymbolFigure;
 export type Stimulus =
   | { kind: "figures"; columns: number; figures: (Figure | null)[] }
   | { kind: "table"; headers: string[]; rows: [string, ...(string | number)[]][] }

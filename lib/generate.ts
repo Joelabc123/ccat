@@ -6,6 +6,10 @@ import type { Draft, Option, Random } from "./question-generation.ts";
 import { extraHard } from "./extra-hard.ts";
 import { combinations, grouping, numberComparison, pairedAnalogy, percentOf, shapeSeries, squaredSequence } from "./practice-formats.ts";
 
+import { doubleCompletion } from "./extra-hard-verbal.ts";
+import { accessRule, ageChain, alternatingSteps, averageBeforeDiscount, averageBounds, groupedLetters, hourlyRevenue, matchingRows, percentAge, productProfit, wholePackages } from "./reference-formats.ts";
+import { sectorSeries, shadedOdd, symbolMatrix } from "./spatial-formats.ts";
+
 export { randomSource } from "./question-generation.ts";
 
 type StandardDifficulty = Exclude<Difficulty, 4>;
@@ -43,7 +47,7 @@ const generate: Record<Family, Generator> = {
   antonym: (r, d) => vocab(r, true, d),
   synonym: (r, d) => vocab(r, false, d),
   analogy: (r, d) => {
-    if (d === 3 && r.integer(0, 1)) return pairedAnalogy(r);
+    if (d >= 2 && r.integer(0, 2) === 0) return pairedAnalogy(r);
     const group = d === 1 ? r.pick([analogies[0], analogies[2], analogies[4], analogies[7]]) : r.pick(analogies);
     const [first, second, ...rest] = r.shuffle<readonly [string, string]>(group.pairs);
     return {
@@ -55,6 +59,7 @@ const generate: Record<Family, Generator> = {
     };
   },
   completion: (r, d) => {
+    if (d === 3 && r.integer(0, 2) === 0) return doubleCompletion(r);
     const midpoint = completions.length / 2;
     const pool = d === 2 ? completions : d === 1 ? completions.slice(0, midpoint) : completions.slice(midpoint);
     const [prompt, correct, ...wrong] = r.pick(pool);
@@ -66,6 +71,7 @@ const generate: Record<Family, Generator> = {
     };
   },
   comparison: (r, d) => {
+    if (d >= 2 && r.integer(0, 1) === 0) return matchingRows(r);
     const alphabet = Array.from("ABCDEFGHJKLMNPQRSTUVWXYZ23456789");
     const code = Array.from({ length: d + 4 }, () => r.pick(alphabet));
     const set = new Set<string>();
@@ -127,7 +133,9 @@ const generate: Record<Family, Generator> = {
   },
   numberComparison,
   ratio: (r, d) => {
-    if (d !== 3 && r.integer(0, 4) === 0) return percentOf(r);
+    const format = r.integer(0, 4);
+    if (format === 0) return percentOf(r);
+    if (format === 1 && d >= 2) return averageBeforeDiscount(r);
     if (d === 3 || (d === 2 && r.integer(0, 3) === 0)) {
       const percent = r.pick([10, 20, 25, 40]);
       const original = r.integer(4, 17) * 20;
@@ -172,6 +180,8 @@ const generate: Record<Family, Generator> = {
     };
   },
   wordProblem: (r, d) => {
+    const variants = d === 1 ? [wholePackages, ageChain] : [wholePackages, ageChain, percentAge, averageBounds, hourlyRevenue];
+    if (r.integer(0, 1) === 0) return r.pick(variants)(r);
     const a = r.integer(3, 11 + d);
     const b = r.integer(2, 6 + d);
     const variant = r.integer(0, 5);
@@ -234,7 +244,11 @@ const generate: Record<Family, Generator> = {
   },
   combinations,
   numberSeries: (r, d) => {
-    if (d >= 2 && r.integer(0, 4) === 0) return squaredSequence(r);
+    if (d >= 2) {
+      const format = r.integer(0, 5);
+      if (format === 0) return squaredSequence(r);
+      if (format === 1) return alternatingSteps(r);
+    }
     const start = r.integer(2, 21);
     const step = r.integer(2, 9);
     const growth = r.integer(1, 3);
@@ -257,6 +271,7 @@ const generate: Record<Family, Generator> = {
     };
   },
   letterSeries: (r, d) => {
+    if (r.integer(0, 2) === 0) return groupedLetters(r);
     const step = r.integer(1, 3);
     const other = d > 1 ? r.pick([1, 2, 3].filter((value) => value !== step)) : step;
     const direction = r.pick([-1, 1]);
@@ -273,6 +288,7 @@ const generate: Record<Family, Generator> = {
     };
   },
   data: (r, d) => {
+    if (d >= 2 && r.integer(0, 2) === 0) return productProfit(r);
     const names = r.shuffle(["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]).slice(0, 4);
     const values = r.shuffle(Array.from({ length: 19 }, (_, i) => (i + 2) * d)).slice(0, 4);
     const kind = r.pick(["table", "bars"] as const);
@@ -287,12 +303,13 @@ const generate: Record<Family, Generator> = {
       key: JSON.stringify([names[0], names[index], ...values]),
     };
   },
-  syllogism: syllogism,
+  syllogism: (r, d) => r.integer(0, 1) === 0 ? accessRule(r) : syllogism(r, d),
   grouping,
   ordering: ordering,
   rotation: (r, d) => transformation(r, d, false),
   reflection: (r, d) => transformation(r, d, true),
   figureSeries: (r, d) => {
+    if (r.integer(0, 1) === 0) return sectorSeries(r, d);
     if (d === 3 || (d === 2 && r.integer(0, 1) === 0)) return positionSeries(r);
     if (r.integer(0, 3) === 0) return shapeSeries(r);
     const ring = [0, 1, 2, 5, 8, 7, 6, 3];
@@ -309,6 +326,7 @@ const generate: Record<Family, Generator> = {
     };
   },
   matrix: (r, d) => {
+    if (r.integer(0, 1) === 0) return symbolMatrix(r, d);
     if (d === 3 || (d === 2 && r.integer(0, 1) === 0)) return positionMatrix(r);
     const cellOrder = r.shuffle(cells);
     const start = r.integer(1, 3);
@@ -326,6 +344,7 @@ const generate: Record<Family, Generator> = {
     };
   },
   figureOdd: (r, d) => {
+    if (r.integer(0, 1) === 0) return shadedOdd(r, d);
     const kinds = r.shuffle(shapes).slice(0, 4);
     const matching = d === 1 || (d === 2 && r.integer(0, 1) === 0);
     const offset = r.integer(1, kinds.length - 1);
@@ -510,7 +529,8 @@ const revisedFamilies = new Set<Family>(["antonym", "synonym", "ratio", "figureS
 export function generateQuestion(family: Family, difficulty: Difficulty, rng: Random): Question {
   const draft = difficulty === 4 ? extraHard[family](rng) : generate[family](rng, difficulty);
   const choices = [draft.correct, ...draft.wrong];
-  if (choices.length !== 5 || new Set(choices.map(optionKey)).size !== 5) throw new Error(`Invalid choices for ${family}`);
+  const expectedChoices = family === "syllogism" && draft.correct.text && ["True", "False", "Uncertain"].includes(draft.correct.text) ? 3 : 5;
+  if (choices.length !== expectedChoices || new Set(choices.map(optionKey)).size !== expectedChoices) throw new Error(`Invalid choices for ${family}`);
   const options = rng.shuffle(choices).map((option, index) => ({ ...option, id: String(index) }));
   const correctId = options.find((option) => optionKey(option) === optionKey(draft.correct))!.id;
   const { prompt, stimulus, hint, explanation } = draft;
@@ -518,7 +538,7 @@ export function generateQuestion(family: Family, difficulty: Difficulty, rng: Ra
   return { family, difficulty, fingerprint, prompt, stimulus, options, correctId, hint, explanation, version: difficulty === 4 || revisedFamilies.has(family) ? 2 : 1 };
 }
 
-export const mockVersion = "5";
+export const mockVersion = "6";
 const blueprint: Record<Area, number> = { verbal: 17, math: 17, spatial: 16 };
 
 type Slot = { family: Family; difficulty: Difficulty };

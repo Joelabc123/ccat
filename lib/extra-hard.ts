@@ -5,6 +5,9 @@ import { combinations, grouping, numberComparison, pairedAnalogy } from "./pract
 import { figure, numberChoices, text } from "./question-generation.ts";
 import type { Draft, Random } from "./question-generation.ts";
 
+import { sectorSeries, shadedOdd, symbolMatrix } from "./spatial-formats.ts";
+import { averageBeforeDiscount, productProfit } from "./reference-formats.ts";
+
 function comparison(r: Random): Draft {
   const alphabet = Array.from("B8D0OQIL1S5Z2");
   const count = r.integer(1, 5);
@@ -352,18 +355,18 @@ export const extraHard: Record<Family, (r: Random) => Draft> = {
   wordOdd: semanticOdd,
   arithmetic: algebra,
   numberComparison: (r) => numberComparison(r, 4),
-  ratio: successivePercentages,
+  ratio: (r) => r.integer(0, 3) === 0 ? averageBeforeDiscount(r) : successivePercentages(r),
   wordProblem,
   combinations: (r) => combinations(r, 4),
   numberSeries: interleavedNumbers,
   letterSeries: letterGroups,
-  data,
+  data: (r) => r.integer(0, 3) === 0 ? productProfit(r) : data(r),
   syllogism,
   grouping: (r) => grouping(r, 4),
   ordering,
   rotation: (r) => transform(r, false),
   reflection: (r) => transform(r, true),
-  figureSeries,
-  matrix,
-  figureOdd: nestedOdd,
+  figureSeries: (r) => r.integer(0, 1) === 0 ? sectorSeries(r, 4) : figureSeries(r),
+  matrix: (r) => r.integer(0, 1) === 0 ? symbolMatrix(r, 4) : matrix(r),
+  figureOdd: (r) => r.integer(0, 1) === 0 ? shadedOdd(r, 4) : nestedOdd(r),
 };

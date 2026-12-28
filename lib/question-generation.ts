@@ -27,7 +27,11 @@ export type Draft = { prompt: string; stimulus?: Stimulus; correct: Option; wron
 
 export const text = (value: string | number, misconception?: string): Option => ({ text: String(value), misconception });
 export const figure = (cells: number[], size?: 4): { figure: GridFigure } => ({ figure: { cells: [...cells].sort((a, b) => a - b), ...(size ? { size } : {}) } });
-const figureKey = (value: Figure) => "cells" in value ? value.cells.join(",") : [value.outer, value.middle, value.inner].filter(Boolean).join("/");
+export const figureKey = (value: Figure) => {
+  if ("kind" in value) return JSON.stringify(value);
+  if ("cells" in value) return value.cells.join(",");
+  return [value.outer, value.middle, value.inner].filter(Boolean).join("/");
+};
 export const optionKey = (option: Option) => option.figure ? figureKey(option.figure) : option.text?.normalize("NFKC").trim().toLowerCase();
 
 export function numberChoices(random: Random, correct: number, traps: [number, string][], positive = true) {

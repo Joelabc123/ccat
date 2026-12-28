@@ -2,7 +2,25 @@ import type { Difficulty, Shape } from "./catalog.ts";
 import { numberChoices, text } from "./question-generation.ts";
 import type { Draft, Random } from "./question-generation.ts";
 
+function decimalComparison(r: Random): Draft {
+  const values = r.shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9]).slice(0, 5).map((digit, index) => {
+    const base = r.integer(11, 99) * 10 + digit;
+    return base * [1, 1, 10, 100, 100][index];
+  });
+  const smallest = r.integer(0, 1) === 0;
+  const answer = smallest ? Math.min(...values) : Math.max(...values);
+  const decimal = (value: number) => String(value / 1e6);
+  return {
+    prompt: `Which decimal is ${smallest ? "smallest" : "largest"}?`,
+    correct: text(decimal(answer)),
+    wrong: values.filter((value) => value !== answer).map((value) => text(decimal(value))),
+    hint: "Ergänze rechts Nullen, bis alle Zahlen gleich viele Nachkommastellen haben.",
+    explanation: `Aufsteigend: ${values.sort((a, b) => a - b).map((value) => (value / 1e6).toFixed(6)).join(" < ")}. Gesucht ist ${decimal(answer)}.`,
+  };
+}
+
 export function numberComparison(r: Random, difficulty: Difficulty): Draft {
+  if (difficulty <= 2 && r.integer(0, 1) === 0) return decimalComparison(r);
   const scale = difficulty === 1 ? 10 : 1;
   const start = r.integer(difficulty === 4 ? 160 : 10, difficulty === 4 ? 880 : 900);
   const values = [start, ...r.shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9]).slice(0, 4).map((step) => start + step * scale)].sort((a, b) => a - b);

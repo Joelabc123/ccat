@@ -1,6 +1,8 @@
 import type { Choice, Figure, GridFigure as Grid, PublicQuestion, Question } from "@/lib/catalog";
 import { vocabularyTranslation } from "@/lib/word-translations";
 
+import { SpatialFigure } from "./spatial-figure";
+
 function GridFigure({ figure }: { figure: Grid }) {
   const size = figure.size ?? 3;
   const marked = new Set(figure.cells);
@@ -9,6 +11,7 @@ function GridFigure({ figure }: { figure: Grid }) {
 }
 
 function AnswerFigure({ figure }: { figure: Figure }) {
+  if ("kind" in figure) return <SpatialFigure figure={figure} />;
   if ("cells" in figure) return <GridFigure figure={figure} />;
   return (
     <span className="figure nested-figure" role="img" aria-label={`Outer shape: ${figure.outer}.${figure.middle ? ` Middle shape: ${figure.middle}.` : ""} Inner shape: ${figure.inner}.`}>
@@ -29,10 +32,10 @@ export function QuestionBody({ question }: { question: Pick<Question | PublicQue
     <div lang="en" className="question-content">
       <h2>{question.prompt}</h2>
       {stimulus?.kind === "figures" && (
-        <div className="figure-set" style={{ "--columns": stimulus.columns } as React.CSSProperties}>
+        <div className={stimulus.figures.some((item) => item && "kind" in item) ? "figure-set drawn-set" : "figure-set"} style={{ "--columns": stimulus.columns } as React.CSSProperties}>
           {stimulus.figures.map((item, index) => item
             ? <AnswerFigure key={index} figure={item} />
-            : <span key={index} className="figure figure-missing" aria-label="Missing grid">?</span>)}
+            : <span key={index} className="figure figure-missing" aria-label="Missing figure">?</span>)}
         </div>
       )}
       {stimulus?.kind === "table" && (
