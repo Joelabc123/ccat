@@ -57,6 +57,7 @@ for (const family of familyKeys()) {
         for (const option of result.options) {
           assert.ok(option.figure);
           if ("kind" in option.figure) {
+            if (option.figure.kind === "capsule") continue;
             assert.equal(option.figure.kind, "split");
             const side = option.figure.side;
             const count = result.options.filter(({ figure }) => figure && "kind" in figure && figure.kind === "split" && figure.side === side).length;
@@ -271,5 +272,56 @@ test("Symbol matrices require the missing rotations and shades independently", (
       assert.deepEqual(solutions.map(({ id }) => id), [item.correctId]);
     }
     assert.ok(checked > 0);
+  }
+});
+
+test("New spatial motifs each have one solution at every difficulty", () => {
+  for (const difficulty of difficultyLevels) {
+    const seen = new Set<string>();
+    for (let seed = 0; seed < 100; seed++) {
+      for (const family of ["figureSeries", "matrix", "figureOdd"] as const) {
+        const { options, correctId, stimulus } = generateQuestion(family, difficulty, randomSource(seed));
+        const first = options[0].figure;
+        if (!first || !("kind" in first)) continue;
+        if (first.kind === "rails") {
+          seen.add(first.kind);
+          assert.equal(stimulus?.kind, "figures");
+          const previousPhase = stimulus.figures[2];
+          assert.ok(previousPhase && "kind" in previousPhase && previousPhase.kind === "rails");
+          const expected = previousPhase.slots.map((fill, slot) => {
+            const flip = slot < 3 ? difficulty >= 3 : difficulty === 4;
+            return !flip || fill === "empty" ? fill : fill === "open" ? "filled" : "open";
+          });
+          assert.deepEqual(options.filter(({ figure }) => figure && "kind" in figure && figure.kind === "rails"
+            && figure.slots.every((fill, i) => fill === expected[i])).map(({ id }) => id), [correctId]);
+        }
+        if (first.kind === "cornerArc") {
+          seen.add(first.kind);
+          assert.equal(stimulus?.kind, "figures");
+          const [left, middle] = stimulus.figures.slice(6, 8);
+          assert.ok(left && "kind" in left && left.kind === "cornerArc");
+          assert.ok(middle && "kind" in middle && middle.kind === "cornerArc");
+          const expected = { ...left, corner: (2 * middle.corner - left.corner + 4) % 4, size: (2 * middle.size - left.size + 3) % 3 };
+          assert.deepEqual(options.filter(({ figure }) => figure && visualKey(figure) === visualKey(expected)).map(({ id }) => id), [correctId]);
+        }
+        if (first.kind === "capsule") {
+          seen.add(first.kind);
+          const rules = options.map(({ id, figure }) => {
+            assert.ok(figure && "kind" in figure && figure.kind === "capsule");
+            const insideFilled = figure.fill === "inner";
+            const circleFilled = insideFilled === (figure.inner === "circle");
+            const holds = [
+              insideFilled || figure.fill === "outer",
+              figure.inner !== figure.outer,
+              insideFilled === figure.pointsLeft,
+              circleFilled === figure.pointsLeft,
+            ][difficulty - 1];
+            return { id, holds };
+          });
+          assert.deepEqual(rules.filter(({ holds }) => rules.filter((rule) => rule.holds === holds).length === 1).map(({ id }) => id), [correctId]);
+        }
+      }
+    }
+    assert.deepEqual([...seen].sort(), ["capsule", "cornerArc", "rails"]);
   }
 });

@@ -8,7 +8,7 @@ import { combinations, grouping, numberComparison, pairedAnalogy, percentOf, sha
 
 import { doubleCompletion } from "./extra-hard-verbal.ts";
 import { accessRule, ageChain, alternatingSteps, averageBeforeDiscount, averageBounds, groupedLetters, hourlyRevenue, matchingRows, percentAge, productProfit, wholePackages } from "./reference-formats.ts";
-import { sectorSeries, shadedOdd, symbolMatrix } from "./spatial-formats.ts";
+import { capsuleOdd, cornerArcMatrix, railSeries, sectorSeries, shadedOdd, symbolMatrix } from "./spatial-formats.ts";
 
 export { randomSource } from "./question-generation.ts";
 
@@ -525,9 +525,17 @@ function ordering(r: Random, d: Difficulty): Draft {
 }
 
 const revisedFamilies = new Set<Family>(["antonym", "synonym", "ratio", "figureSeries", "matrix", "figureOdd"]);
+const motifGenerators: Partial<Record<Family, (rng: Random, difficulty: Difficulty) => Draft>> = {
+  figureSeries: railSeries,
+  matrix: cornerArcMatrix,
+  figureOdd: capsuleOdd,
+};
 
 export function generateQuestion(family: Family, difficulty: Difficulty, rng: Random): Question {
-  const draft = difficulty === 4 ? extraHard[family](rng) : generate[family](rng, difficulty);
+  const motif = motifGenerators[family];
+  const draft = motif && rng.integer(0, 2) === 0
+    ? motif(rng, difficulty)
+    : difficulty === 4 ? extraHard[family](rng) : generate[family](rng, difficulty);
   const choices = [draft.correct, ...draft.wrong];
   const expectedChoices = family === "syllogism" && draft.correct.text && ["True", "False", "Uncertain"].includes(draft.correct.text) ? 3 : 5;
   if (choices.length !== expectedChoices || new Set(choices.map(optionKey)).size !== expectedChoices) throw new Error(`Invalid choices for ${family}`);

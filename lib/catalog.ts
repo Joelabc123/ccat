@@ -49,7 +49,17 @@ export type SymbolFigure = {
   kind: "symbols";
   symbols: { shape: "arrow" | "flag" | "triangle" | "key" | "chevron"; turn: number; shade: number }[];
 };
-export type Figure = GridFigure | { outer: Shape; middle?: Shape; inner: Shape } | SectorFigure | SplitFigure | SymbolFigure;
+export type RailFigure = { kind: "rails"; slots: ("empty" | "open" | "filled")[] };
+export type ArcFigure = { kind: "cornerArc"; corner: number; size: number; dashed: boolean };
+export type CapsuleFigure = {
+  kind: "capsule";
+  pointsLeft: boolean;
+  inner: "circle" | "diamond";
+  outer: "circle" | "diamond";
+  fill: "inner" | "outer" | "both" | "neither";
+};
+export type Figure = GridFigure | { outer: Shape; middle?: Shape; inner: Shape }
+  | SectorFigure | SplitFigure | SymbolFigure | RailFigure | ArcFigure | CapsuleFigure;
 export type Stimulus =
   | { kind: "figures"; columns: number; figures: (Figure | null)[] }
   | { kind: "table"; headers: string[]; rows: [string, ...(string | number)[]][] }
