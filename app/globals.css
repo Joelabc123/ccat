@@ -239,3 +239,6 @@ select { padding-right: 21px; }
 .drawn-set { width: min(100%, calc(var(--columns) * 78px)); }
 .drawn-set .figure { width: 100%; }
 .visual-choices .drawn-figure { width: min(100%, 70px); }
+.shaded-grid { display: block; width: min(100%, 168px); max-height: 170px; }
+.block-pairs { width: min(100%, 360px); gap: 4px 16px; }
+.block-figure { display: block; width: 100%; background: #fff; border-bottom: 1px solid var(--line); }

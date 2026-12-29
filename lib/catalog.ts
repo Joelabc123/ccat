@@ -29,6 +29,7 @@ export const families = {
   figureSeries: { area: "spatial", label: "Figurenfolge" },
   matrix: { area: "spatial", label: "Figurenmatrix" },
   figureOdd: { area: "spatial", label: "Figurenausreißer" },
+  figureComparison: { area: "spatial", label: "Figurenvergleich" },
 } as const satisfies Record<string, { area: Area; label: string }>;
 
 export type Family = keyof typeof families;
@@ -58,8 +59,36 @@ export type CapsuleFigure = {
   outer: "circle" | "diamond";
   fill: "inner" | "outer" | "both" | "neither";
 };
+export type AreaFigure = { kind: "areaGrid"; columns: number; masks: number[] };
+export type BlockFigure = { kind: "blocks"; stacks: ("cube" | "cylinder")[][] };
+export const motifs = ["cross", "arch", "kite", "star", "crescent", "triangle", "ring", "bolt"] as const;
+export type Motif = typeof motifs[number];
+export type MotifTile = { kind: "motifTile"; motif: Motif; shade: number };
+export type CornerTile = {
+  kind: "cornerTile";
+  corner: number;
+  motif: Motif;
+  shade: number;
+  darkBackground: boolean;
+  line: "left-solid" | "right-solid" | "left-dashed" | "right-dashed";
+};
+export type CompoundFigure = {
+  kind: "compound";
+  center: Motif;
+  outer: Motif;
+  barTurn: number;
+  motifTurn: number;
+};
+export type StripedFigure = {
+  kind: "stripedTile";
+  vertical: boolean;
+  lines: number[];
+  markers: [number, number][];
+  marker: "ring" | "diamond" | "square";
+};
 export type Figure = GridFigure | { outer: Shape; middle?: Shape; inner: Shape }
-  | SectorFigure | SplitFigure | SymbolFigure | RailFigure | ArcFigure | CapsuleFigure;
+  | SectorFigure | SplitFigure | SymbolFigure | RailFigure | ArcFigure | CapsuleFigure
+  | AreaFigure | BlockFigure | MotifTile | CornerTile | CompoundFigure | StripedFigure;
 export type Stimulus =
   | { kind: "figures"; columns: number; figures: (Figure | null)[] }
   | { kind: "table"; headers: string[]; rows: [string, ...(string | number)[]][] }

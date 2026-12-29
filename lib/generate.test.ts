@@ -57,7 +57,7 @@ for (const family of familyKeys()) {
         for (const option of result.options) {
           assert.ok(option.figure);
           if ("kind" in option.figure) {
-            if (option.figure.kind === "capsule") continue;
+            if (option.figure.kind === "capsule" || option.figure.kind === "stripedTile") continue;
             assert.equal(option.figure.kind, "split");
             const side = option.figure.side;
             const count = result.options.filter(({ figure }) => figure && "kind" in figure && figure.kind === "split" && figure.side === side).length;
@@ -112,7 +112,8 @@ test("Two-rule patterns require both positions and agree with the visible frames
     for (let seed = 0; seed < 1000; seed++) {
       const { stimulus, options, correctId } = generateQuestion(family, 3, randomSource(seed));
       assert.equal(stimulus?.kind, "figures");
-      if (stimulus.figures[0] && "kind" in stimulus.figures[0]) continue;
+      const firstFigure = stimulus.figures.find((figure) => figure !== null);
+      if (firstFigure && "kind" in firstFigure) continue;
       gridCount++;
       const frames = stimulus.figures.slice(0, -1).map((grid) => {
         assert.ok(grid && "cells" in grid);
@@ -141,6 +142,7 @@ test("Two-rule patterns require both positions and agree with the visible frames
 });
 
 test("Reverse percentage questions ask for the original price", () => {
+  let checked = 0;
   for (let seed = 0; seed < 1000; seed++) {
     const item = generateQuestion("ratio", 3, randomSource(seed));
     const values = item.prompt.match(/After a (\d+)% discount, an item costs \$(\d+)\./u);
@@ -151,15 +153,17 @@ test("Reverse percentage questions ask for the original price", () => {
         assert.deepEqual(item.options.filter((option) => Number(option.text) * count * (100 - percent) === paid * 100).map((option) => option.id), [item.correctId]);
       } else {
         const reverse = item.prompt.match(/(\d+) is (\d+)% of what number/u);
-        assert.ok(reverse);
+        if (!reverse) continue;
         assert.equal(Number(item.options.find(({ id }) => id === item.correctId)?.text), Number(reverse[1]) * 100 / Number(reverse[2]));
       }
       continue;
     }
+    checked++;
     const percent = Number(values[1]);
     const reduced = Number(values[2]);
     assert.deepEqual(item.options.filter((option) => Number(option.text) * (100 - percent) === reduced * 100).map((option) => option.id), [item.correctId]);
   }
+  assert.ok(checked > 0);
 });
 
 test("Mock uses 50 different questions, the area quotas and every family", () => {
@@ -210,8 +214,9 @@ test("Extra-hard matrices keep exactly the marks that appear in only one source 
   for (let seed = 0; seed < 60; seed++) {
     const item = generateQuestion("matrix", 4, randomSource(seed));
     assert.equal(item.stimulus?.kind, "figures");
+    const firstFigure = item.stimulus.figures.find((figure) => figure !== null);
+    if (firstFigure && "kind" in firstFigure) continue;
     const [left, middle] = item.stimulus.figures.slice(6, 8);
-    if (left && "kind" in left) continue;
     assert.ok(left && "cells" in left && middle && "cells" in middle);
     const expected = [...left.cells, ...middle.cells].filter((cell) => left.cells.includes(cell) !== middle.cells.includes(cell));
     assert.deepEqual(item.options.filter(({ figure }) => figure && visualKey(figure) === visualKey({ cells: expected })).map(({ id }) => id), [item.correctId]);

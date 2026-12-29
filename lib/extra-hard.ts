@@ -8,6 +8,8 @@ import type { Draft, Random } from "./question-generation.ts";
 import { sectorSeries, shadedOdd, symbolMatrix } from "./spatial-formats.ts";
 import { averageBeforeDiscount, productProfit } from "./reference-formats.ts";
 
+import { duplicateFigures } from "./motif-formats.ts";
+
 function comparison(r: Random): Draft {
   const alphabet = Array.from("B8D0OQIL1S5Z2");
   const count = r.integer(1, 5);
@@ -368,5 +370,6 @@ export const extraHard: Record<Family, (r: Random) => Draft> = {
   reflection: (r) => transform(r, true),
   figureSeries: (r) => r.integer(0, 1) === 0 ? sectorSeries(r, 4) : figureSeries(r),
   matrix: (r) => r.integer(0, 1) === 0 ? symbolMatrix(r, 4) : matrix(r),
+  figureComparison: (r) => duplicateFigures(r, 4),
   figureOdd: (r) => r.integer(0, 1) === 0 ? shadedOdd(r, 4) : nestedOdd(r),
 };

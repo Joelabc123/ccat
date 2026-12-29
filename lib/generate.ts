@@ -10,6 +10,9 @@ import { doubleCompletion } from "./extra-hard-verbal.ts";
 import { accessRule, ageChain, alternatingSteps, averageBeforeDiscount, averageBounds, groupedLetters, hourlyRevenue, matchingRows, percentAge, productProfit, wholePackages } from "./reference-formats.ts";
 import { capsuleOdd, cornerArcMatrix, railSeries, sectorSeries, shadedOdd, symbolMatrix } from "./spatial-formats.ts";
 
+import { groupedNumbers, mixedPriceChange, recipeScaling, shadedArea } from "./quantitative-formats.ts";
+import { compoundSeries, cornerTileSeries, duplicateFigures, singleMotifMatrix, stripedOdd } from "./motif-formats.ts";
+
 export { randomSource } from "./question-generation.ts";
 
 type StandardDifficulty = Exclude<Difficulty, 4>;
@@ -343,6 +346,7 @@ const generate: Record<Family, Generator> = {
       explanation: `Nach rechts kommen ${columnStep} und nach unten ${rowStep} Markierungen hinzu. Unten rechts sind es ${answer}.`,
     };
   },
+  figureComparison: duplicateFigures,
   figureOdd: (r, d) => {
     if (r.integer(0, 1) === 0) return shadedOdd(r, d);
     const kinds = r.shuffle(shapes).slice(0, 4);
@@ -524,18 +528,21 @@ function ordering(r: Random, d: Difficulty): Draft {
   };
 }
 
-const revisedFamilies = new Set<Family>(["antonym", "synonym", "ratio", "figureSeries", "matrix", "figureOdd"]);
-const motifGenerators: Partial<Record<Family, (rng: Random, difficulty: Difficulty) => Draft>> = {
-  figureSeries: railSeries,
-  matrix: cornerArcMatrix,
-  figureOdd: capsuleOdd,
+const revisedFamilies = new Set<Family>(["antonym", "synonym", "ratio", "numberSeries", "figureComparison", "figureSeries", "matrix", "figureOdd"]);
+type Variant = (rng: Random, difficulty: Difficulty) => Draft;
+
+const variants: Partial<Record<Family, readonly (Variant | null)[]>> = {
+  ratio: [recipeScaling, mixedPriceChange, shadedArea, null, null, null],
+  numberSeries: [groupedNumbers, null, null],
+  figureSeries: [railSeries, cornerTileSeries, compoundSeries, null, null, null],
+  matrix: [cornerArcMatrix, singleMotifMatrix, null, null],
+  figureOdd: [capsuleOdd, stripedOdd, null, null],
 };
 
 export function generateQuestion(family: Family, difficulty: Difficulty, rng: Random): Question {
-  const motif = motifGenerators[family];
-  const draft = motif && rng.integer(0, 2) === 0
-    ? motif(rng, difficulty)
-    : difficulty === 4 ? extraHard[family](rng) : generate[family](rng, difficulty);
+  const available = variants[family];
+  const variant = available && rng.pick(available);
+  const draft = variant ? variant(rng, difficulty) : difficulty === 4 ? extraHard[family](rng) : generate[family](rng, difficulty);
   const choices = [draft.correct, ...draft.wrong];
   const expectedChoices = family === "syllogism" && draft.correct.text && ["True", "False", "Uncertain"].includes(draft.correct.text) ? 3 : 5;
   if (choices.length !== expectedChoices || new Set(choices.map(optionKey)).size !== expectedChoices) throw new Error(`Invalid choices for ${family}`);
@@ -546,7 +553,7 @@ export function generateQuestion(family: Family, difficulty: Difficulty, rng: Ra
   return { family, difficulty, fingerprint, prompt, stimulus, options, correctId, hint, explanation, version: difficulty === 4 || revisedFamilies.has(family) ? 2 : 1 };
 }
 
-export const mockVersion = "6";
+export const mockVersion = "7";
 const blueprint: Record<Area, number> = { verbal: 17, math: 17, spatial: 16 };
 
 type Slot = { family: Family; difficulty: Difficulty };

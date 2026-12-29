@@ -1,5 +1,7 @@
 import type { ArcFigure, CapsuleFigure, Figure, RailFigure, SectorFigure, SplitFigure } from "@/lib/catalog";
 
+import { BlockStacks, MotifDrawing, ShadedGrid } from "./motif-figure";
+
 const ink = "#253934";
 const gray = "#97aaa1";
 
@@ -105,6 +107,9 @@ export function SpatialFigure({ figure }: { figure: Extract<Figure, { kind: stri
   if (figure.kind === "rails") return <Rails {...figure} />;
   if (figure.kind === "cornerArc") return <CornerArc {...figure} />;
   if (figure.kind === "capsule") return <Capsule {...figure} />;
+  if (figure.kind === "areaGrid") return <ShadedGrid {...figure} />;
+  if (figure.kind === "blocks") return <BlockStacks {...figure} />;
+  if (figure.kind !== "symbols") return <MotifDrawing figure={figure} />;
   const fills = ["white", gray, ink];
   const directions = ["up", "right", "down", "left"];
   const label = figure.symbols.map(({ shape, turn, shade }) => `${["white", "gray", "dark"][shade]} ${shape}, ${directions[turn]}`).join("; ");

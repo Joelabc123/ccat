@@ -28,11 +28,16 @@ export function ChoiceContent({ choice }: { choice: Pick<Choice, "figure" | "tex
 
 export function QuestionBody({ question }: { question: Pick<Question | PublicQuestion, "prompt" | "stimulus"> }) {
   const stimulus = question.stimulus;
+  const firstFigure = stimulus?.kind === "figures" ? stimulus.figures.find((figure) => figure !== null) : undefined;
+  const drawn = firstFigure && "kind" in firstFigure;
+  const paired = drawn && firstFigure.kind === "blocks";
+  const areaGrid = drawn && firstFigure.kind === "areaGrid" ? firstFigure : null;
   return (
     <div lang="en" className="question-content">
       <h2>{question.prompt}</h2>
-      {stimulus?.kind === "figures" && (
-        <div className={stimulus.figures.some((item) => item && "kind" in item) ? "figure-set drawn-set" : "figure-set"} style={{ "--columns": stimulus.columns } as React.CSSProperties}>
+      {areaGrid && <AnswerFigure figure={areaGrid} />}
+      {stimulus?.kind === "figures" && !areaGrid && (
+        <div className={paired ? "figure-set block-pairs" : drawn ? "figure-set drawn-set" : "figure-set"} style={{ "--columns": stimulus.columns } as React.CSSProperties}>
           {stimulus.figures.map((item, index) => item
             ? <AnswerFigure key={index} figure={item} />
             : <span key={index} className="figure figure-missing" aria-label="Missing figure">?</span>)}
