@@ -75,7 +75,7 @@ test("Every level generates correct recipe, price, area and grouped number quest
 test("Every level produces distinct and solvable figure variants", () => {
   for (const difficulty of difficultyLevels) {
     const fingerprints = new Map<string, Set<string>>();
-    for (let seed = 0; seed < 200; seed++) {
+    for (let seed = 0; seed < 300; seed++) {
       for (const family of ["figureComparison", "figureSeries", "matrix", "figureOdd"] as const) {
         const item = generateQuestion(family, difficulty, randomSource(seed));
         const frames = item.stimulus?.kind === "figures" ? item.stimulus.figures : [];
@@ -148,5 +148,123 @@ test("Every level produces distinct and solvable figure variants", () => {
     for (const kind of ["blocks", "compound", "cornerTile", "motifTile", "stripedTile"]) {
       assert.ok((fingerprints.get(kind)?.size ?? 0) >= 20, `Level ${difficulty}, ${kind}`);
     }
+  }
+});
+
+test("New quantitative and queue formats are reachable and correctly scored on every level", () => {
+  for (const difficulty of difficultyLevels) {
+    const seen = new Set<string>();
+    for (let seed = 0; seed < 100; seed++) {
+      const ratio = generateQuestion("ratio", difficulty, randomSource(seed));
+      const shares = ratio.prompt.match(/pays ([\d.]+)% of the cost and contributes \$([\d.]+)\. .* pays ([\d.]+)%\./);
+      if (shares) {
+        seen.add("shares");
+        const [, paid, amount, other] = shares.map(Number);
+        exactAnswer(ratio, ({ text }) => Number(text!.slice(1)) === amount * (100 - paid - other) / paid);
+      }
+
+      const problem = generateQuestion("wordProblem", difficulty, randomSource(seed));
+      if (problem.prompt.startsWith("A bank charges a monthly fee")) {
+        seen.add("fees");
+        const rates = Array.from(problem.prompt.matchAll(/\$([\d]+\.\d{2})/g), (match) => Math.round(Number(match[1]) * 100));
+        const periods = Array.from(problem.prompt.matchAll(/\b(\d+) months?\b/g), (match) => Number(match[1]));
+        assert.equal(periods.reduce((sum, months) => sum + months, 0), 12);
+        const later = periods.slice(1).reduce((sum, months, index) => sum + months * rates[index + 1], 0);
+        exactAnswer(problem, ({ text }) => Math.round(Number(text!.slice(1)) * 100) === Math.abs(periods[0] * rates[0] - later));
+      }
+      const age = problem.prompt.match(/^(\w+) is (\d+) times as old as (\w+) now\. (?:In (\d+) years, \w+ will be|(\d+) years ago, \w+ was) (\d+) times as old as \w+\. How old is (\w+) now\?/);
+      if (age) {
+        seen.add("age");
+        const [, older, current, , futureYears, pastYears, other, asked] = age;
+        const elapsed = futureYears ? Number(futureYears) : -Number(pastYears);
+        const youngerNow = (Number(other) - 1) * elapsed / (Number(current) - Number(other));
+        exactAnswer(problem, ({ text }) => Number(text) === youngerNow * (asked === older ? Number(current) : 1));
+      }
+
+      const queue = generateQuestion("ordering", difficulty, randomSource(seed));
+      if (!queue.prompt.includes("Which could be the order from first to last?")) continue;
+      seen.add("queue");
+      const lines = queue.prompt.split("\n\n")[1].split("\n");
+      exactAnswer(queue, ({ text }) => {
+        const order = text!.split(", ");
+        const place = (name: string) => order.indexOf(name) + 1;
+        return lines.every((line) => {
+          const fixed = line.match(/^(\w+) stands (first|second|last)\.$/);
+          if (fixed) return place(fixed[1]) === ({ first: 1, second: 2, last: order.length } as Record<string, number>)[fixed[2]];
+          const relative = line.match(/^(\w+) stands (immediately|somewhere) before (\w+)\.$/);
+          if (relative) return relative[2] === "immediately"
+            ? place(relative[1]) + 1 === place(relative[3]) : place(relative[1]) < place(relative[3]);
+          const between = line.match(/^(\w+) stands somewhere between (\w+) and (\w+)\.$/);
+          if (between) {
+            const bounds = [place(between[2]), place(between[3])];
+            return place(between[1]) > Math.min(...bounds) && place(between[1]) < Math.max(...bounds);
+          }
+          const condition = line.match(/^If (\w+) is not first, (\w+) stands somewhere before (\w+)\.$/);
+          assert.ok(condition);
+          return place(condition[1]) === 1 || place(condition[2]) < place(condition[3]);
+        });
+      });
+    }
+    assert.deepEqual([...seen].sort(), ["age", "fees", "queue", "shares"]);
+  }
+});
+
+test("Number blocks and figure gaps match the visible patterns on every level", () => {
+  const repeats = <T>(values: T[], length: number) => values.every((value, i) => value === values[i % length]);
+  const steps = (values: number[], modulus?: number) => values.slice(1).map((value, i) =>
+    modulus ? (value - values[i] + modulus) % modulus : value - values[i]);
+  for (const difficulty of difficultyLevels) {
+    const seen = new Set<string>();
+    for (let seed = 0; seed < 180; seed++) {
+      const grid = generateQuestion("numberSeries", difficulty, randomSource(seed));
+      if (grid.stimulus?.kind === "figures") {
+        seen.add("numberGrid");
+        const { values } = ofKind(grid.stimulus.figures[0], "numberGrid");
+        assert.equal(values.filter((value) => value === null).length, 4);
+        exactAnswer(grid, ({ figure }) => {
+          const block = ofKind(figure, "numberGrid").values;
+          let next = 0;
+          const filled = values.map((value) => value ?? block[next++]!);
+          const across = (fn: (start: number, end: number) => number) => [0, 1].every((col) =>
+            new Set([0, 4, 8, 12].map((row) => fn(filled[row + col], filled[row + col + 2]))).size === 1);
+          const down = (fn: (start: number, end: number) => number) => [0, 4].every((row) =>
+            new Set([0, 1, 2, 3].map((col) => fn(filled[row + col], filled[row + col + 8]))).size === 1);
+          const add = (a: number, b: number) => b - a;
+          const multiply = (a: number, b: number) => b / a;
+          return (across(add) && down(add)) || (difficulty === 4 && across(multiply) && down(multiply));
+        });
+      }
+      const series = generateQuestion("figureSeries", difficulty, randomSource(seed));
+      assert.equal(series.stimulus?.kind, "figures");
+      const first = series.stimulus.figures[0];
+      if (!first || !("kind" in first)) continue;
+      const visible = series.stimulus.figures;
+      if (first.kind === "beadCycle") {
+        seen.add(first.kind);
+        exactAnswer(series, ({ figure }) => {
+          const frames = visible.map((frame) => ofKind(frame ?? figure, "beadCycle"));
+          const opens = frames.map(({ open }) => open);
+          return (repeats(steps(opens), 1) || repeats(opens, 3))
+            && repeats(steps(frames.map(({ arrow }) => arrow), 4), 1)
+            && repeats(steps(frames.map(({ start }) => start), first.beads), 1)
+            && repeats(frames.map(({ band }) => band), 3);
+        });
+      } else if (first.kind === "borderedMotif") {
+        seen.add(first.kind);
+        exactAnswer(series, ({ figure }) => {
+          const frames = visible.map((frame) => ofKind(frame ?? figure, "borderedMotif"));
+          const outlines = frames.map(({ frame }) => frame);
+          const alternating = repeats(outlines, 2);
+          const threeFrames = new Set(outlines.slice(0, 3)).size === 3 && repeats(outlines, 3);
+          const pairedFrames = new Set(outlines.slice(0, 4)).size === 2 && repeats(outlines, 4)
+            && ((outlines[0] === outlines[1] && outlines[2] === outlines[3])
+              || (outlines[1] === outlines[2] && outlines[0] === outlines[3]));
+          return (alternating || threeFrames || pairedFrames)
+            && repeats(steps(frames.map(({ turn }) => turn), 4), 2)
+            && repeats(steps(frames.map(({ bar }) => bar)), 2);
+        });
+      }
+    }
+    assert.deepEqual([...seen].sort(), ["beadCycle", "borderedMotif", "numberGrid"]);
   }
 });

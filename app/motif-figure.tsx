@@ -69,7 +69,7 @@ export function BlockStacks({ stacks }: BlockFigure) {
   );
 }
 
-function MotifShape({ motif, fill, transform }: { motif: Motif; fill: string; transform?: string }) {
+export function MotifShape({ motif, fill, transform }: { motif: Motif; fill: string; transform?: string }) {
   return <path d={motifPaths[motif]} fill={fill} fillRule="evenodd" transform={transform} />;
 }
 

@@ -31,12 +31,12 @@ export function QuestionBody({ question }: { question: Pick<Question | PublicQue
   const firstFigure = stimulus?.kind === "figures" ? stimulus.figures.find((figure) => figure !== null) : undefined;
   const drawn = firstFigure && "kind" in firstFigure;
   const paired = drawn && firstFigure.kind === "blocks";
-  const areaGrid = drawn && firstFigure.kind === "areaGrid" ? firstFigure : null;
+  const standaloneGrid = drawn && (firstFigure.kind === "areaGrid" || firstFigure.kind === "numberGrid") ? firstFigure : null;
   return (
     <div lang="en" className="question-content">
       <h2>{question.prompt}</h2>
-      {areaGrid && <AnswerFigure figure={areaGrid} />}
-      {stimulus?.kind === "figures" && !areaGrid && (
+      {standaloneGrid && <AnswerFigure figure={standaloneGrid} />}
+      {stimulus?.kind === "figures" && !standaloneGrid && (
         <div className={paired ? "figure-set block-pairs" : drawn ? "figure-set drawn-set" : "figure-set"} style={{ "--columns": stimulus.columns } as React.CSSProperties}>
           {stimulus.figures.map((item, index) => item
             ? <AnswerFigure key={index} figure={item} />

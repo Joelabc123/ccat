@@ -13,6 +13,10 @@ import { capsuleOdd, cornerArcMatrix, railSeries, sectorSeries, shadedOdd, symbo
 import { groupedNumbers, mixedPriceChange, recipeScaling, shadedArea } from "./quantitative-formats.ts";
 import { compoundSeries, cornerTileSeries, duplicateFigures, singleMotifMatrix, stripedOdd } from "./motif-formats.ts";
 
+import { ageAcrossYears, monthlyFeeDifference, numberGridGap, remainingShare } from "./problem-formats.ts";
+import { orderNames, queueOrdering } from "./queue-format.ts";
+import { beadRingGap, borderedMotifGap } from "./series-formats.ts";
+
 export { randomSource } from "./question-generation.ts";
 
 type StandardDifficulty = Exclude<Difficulty, 4>;
@@ -512,8 +516,6 @@ function syllogism(r: Random, d: Difficulty): Draft {
   };
 }
 
-const orderNames = ["Alex", "Blair", "Casey", "Drew", "Ellis", "Frankie", "Harper", "Jordan", "Morgan", "Quinn", "Riley", "Taylor"];
-
 function ordering(r: Random, d: Difficulty): Draft {
   const names = r.shuffle(orderNames).slice(0, 5);
   const relation: [number, number][] = [[0, 1], [1, 2], [2, 3], [3, 4]];
@@ -528,13 +530,15 @@ function ordering(r: Random, d: Difficulty): Draft {
   };
 }
 
-const revisedFamilies = new Set<Family>(["antonym", "synonym", "ratio", "numberSeries", "figureComparison", "figureSeries", "matrix", "figureOdd"]);
+const revisedFamilies = new Set<Family>(["antonym", "synonym", "ratio", "wordProblem", "ordering", "numberSeries", "figureComparison", "figureSeries", "matrix", "figureOdd"]);
 type Variant = (rng: Random, difficulty: Difficulty) => Draft;
 
 const variants: Partial<Record<Family, readonly (Variant | null)[]>> = {
-  ratio: [recipeScaling, mixedPriceChange, shadedArea, null, null, null],
-  numberSeries: [groupedNumbers, null, null],
-  figureSeries: [railSeries, cornerTileSeries, compoundSeries, null, null, null],
+  ratio: [recipeScaling, mixedPriceChange, shadedArea, remainingShare, null, null, null, null],
+  numberSeries: [groupedNumbers, numberGridGap, null, null, null],
+  wordProblem: [monthlyFeeDifference, ageAcrossYears, null, null, null, null],
+  ordering: [queueOrdering, null],
+  figureSeries: [railSeries, cornerTileSeries, compoundSeries, beadRingGap, borderedMotifGap, null, null, null],
   matrix: [cornerArcMatrix, singleMotifMatrix, null, null],
   figureOdd: [capsuleOdd, stripedOdd, null, null],
 };
@@ -553,7 +557,7 @@ export function generateQuestion(family: Family, difficulty: Difficulty, rng: Ra
   return { family, difficulty, fingerprint, prompt, stimulus, options, correctId, hint, explanation, version: difficulty === 4 || revisedFamilies.has(family) ? 2 : 1 };
 }
 
-export const mockVersion = "7";
+export const mockVersion = "8";
 const blueprint: Record<Area, number> = { verbal: 17, math: 17, spatial: 16 };
 
 type Slot = { family: Family; difficulty: Difficulty };

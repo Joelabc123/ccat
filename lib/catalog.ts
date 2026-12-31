@@ -86,9 +86,27 @@ export type StripedFigure = {
   markers: [number, number][];
   marker: "ring" | "diamond" | "square";
 };
+export type NumberGridFigure = { kind: "numberGrid"; columns: 2 | 4; values: (number | null)[] };
+export type BeadFigure = {
+  kind: "beadCycle";
+  beads: number;
+  start: number;
+  open: number;
+  band: "clear" | "split" | "solid";
+  arrow: number;
+};
+export type BorderedMotifFigure = {
+  kind: "borderedMotif";
+  motif: Motif;
+  turn: number;
+  frame: "none" | "circle" | "square";
+  edge: "left" | "top" | "right" | "bottom";
+  bar: number;
+};
 export type Figure = GridFigure | { outer: Shape; middle?: Shape; inner: Shape }
   | SectorFigure | SplitFigure | SymbolFigure | RailFigure | ArcFigure | CapsuleFigure
-  | AreaFigure | BlockFigure | MotifTile | CornerTile | CompoundFigure | StripedFigure;
+  | AreaFigure | BlockFigure | MotifTile | CornerTile | CompoundFigure | StripedFigure
+  | NumberGridFigure | BeadFigure | BorderedMotifFigure;
 export type Stimulus =
   | { kind: "figures"; columns: number; figures: (Figure | null)[] }
   | { kind: "table"; headers: string[]; rows: [string, ...(string | number)[]][] }

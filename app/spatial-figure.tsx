@@ -2,6 +2,8 @@ import type { ArcFigure, CapsuleFigure, Figure, RailFigure, SectorFigure, SplitF
 
 import { BlockStacks, MotifDrawing, ShadedGrid } from "./motif-figure";
 
+import { BeadRing, BorderedMotif, NumberGrid } from "./sequence-figure";
+
 const ink = "#253934";
 const gray = "#97aaa1";
 
@@ -109,6 +111,9 @@ export function SpatialFigure({ figure }: { figure: Extract<Figure, { kind: stri
   if (figure.kind === "capsule") return <Capsule {...figure} />;
   if (figure.kind === "areaGrid") return <ShadedGrid {...figure} />;
   if (figure.kind === "blocks") return <BlockStacks {...figure} />;
+  if (figure.kind === "numberGrid") return <NumberGrid {...figure} />;
+  if (figure.kind === "beadCycle") return <BeadRing {...figure} />;
+  if (figure.kind === "borderedMotif") return <BorderedMotif {...figure} />;
   if (figure.kind !== "symbols") return <MotifDrawing figure={figure} />;
   const fills = ["white", gray, ink];
   const directions = ["up", "right", "down", "left"];
